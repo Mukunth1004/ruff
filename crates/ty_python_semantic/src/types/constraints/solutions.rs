@@ -18,8 +18,8 @@ use crate::types::constraints::{
     ALWAYS_FALSE, ALWAYS_TRUE, Assignment, AtomicConstraintId, BoundedSolutionLimits,
     CandidateSearch, CandidateSolution, CandidateSolutions, CandidateTypeVarSolution,
     CandidateTypeVarSolver, ConstraintFailureEvidence, ConstraintSetStorage, EvidenceSource,
-    InteriorNodeData, Node, NodeId, ProjectionError, SolutionLimits, SolutionValidity,
-    SolutionViolation, SolutionViolationKind, continue_if_ok,
+    InteriorNodeData, Node, NodeId, ProjectionError, SolutionDependencies, SolutionLimits,
+    SolutionValidity, SolutionViolation, SolutionViolationKind, continue_if_ok,
 };
 use crate::types::typevar::{TypeVarBoundOrConstraints, TypeVarConstraints, TypeVarSet};
 use crate::types::visitor::any_over_type_expanding_aliases;
@@ -1702,20 +1702,22 @@ impl<'db, 'budget> SolutionWalker<'db, 'budget> {
         let mut mappings: FxIndexMap<BoundTypeVarInstance<'db>, CandidateTypeVarSolver<'db>> =
             FxIndexMap::default();
 
+        let mut dependencies = Vec::new();
         for (constraint, _) in typevars {
             let constraint = storage.atomic_constraint_data(constraint);
             let mut add_bound = |typevar, bound| {
-                if constraint.provides_candidate_bound(
+                if !constraint.provides_candidate_bound(
                     db,
                     env,
                     Some(bound),
                     self.unspecialized_type_var_policy,
                 ) {
-                    mappings
-                        .entry(typevar)
-                        .or_default()
-                        .add_constraint(db, typevar, constraint);
+                    return None;
                 }
+                let entry = mappings.entry(typevar);
+                let index = entry.index();
+                entry.or_default().add_constraint(db, typevar, constraint);
+                Some(index)
             };
 
             let (left, right) = match constraint.operands() {
@@ -1729,15 +1731,43 @@ impl<'db, 'budget> SolutionWalker<'db, 'budget> {
                 ConstraintOperands::TypeVarEquivalence(bound) => bound.in_builder(db, storage),
             };
 
-            if left.is_inferable(db, self.inferable) || right.is_inferable(db, self.inferable) {
-                add_bound(left, Type::TypeVar(right));
-                add_bound(right, Type::TypeVar(left));
+            let infer_left = left.is_inferable(db, self.inferable);
+            let infer_right = right.is_inferable(db, self.inferable);
+            if infer_left || infer_right {
+                let left_index = add_bound(left, Type::TypeVar(right));
+                let right_index = add_bound(right, Type::TypeVar(left));
+                // A fixed endpoint is an ordinary symbolic bound. Order the choices only
+                // when this relation contributes evidence to both inferable variables.
+                if infer_left
+                    && infer_right
+                    && let (Some(i), Some(j)) = (left_index, right_index)
+                {
+                    dependencies.resize_with(mappings.len(), SolutionDependencies::default);
+                    if dependencies[i].successors.insert(right, j).is_none() {
+                        dependencies[j].predecessors += 1;
+                    }
+                    if matches!(constraint, AtomicConstraint::TypeVarEquivalence(_))
+                        && dependencies[j].successors.insert(left, i).is_none()
+                    {
+                        dependencies[i].predecessors += 1;
+                    }
+                }
             }
+        }
+
+        if !dependencies.is_empty() {
+            dependencies.resize_with(mappings.len(), SolutionDependencies::default);
         }
 
         let mut violations = Vec::new();
         let mut typevars = Vec::with_capacity(mappings.len());
         for (bound_typevar, solver) in mappings {
+            if let Some(node) = dependencies.get_mut(typevars.len())
+                && (node.predecessors != 0 || !node.successors.is_empty())
+            {
+                node.lower = solver.lower.clauses.iter().copied().collect();
+                node.successors.shrink_to_fit();
+            }
             let Some(mut solution) = continue_if_ok(solver.finish(
                 db,
                 env,
@@ -1786,7 +1816,11 @@ impl<'db, 'budget> SolutionWalker<'db, 'budget> {
             Some(_) if violations.is_empty() => return ControlFlow::Continue(None),
             Some(_) => SolutionValidity::Invalid(violations.into_boxed_slice()),
         };
-        let candidate = CandidateSolution { typevars, validity };
+        let candidate = CandidateSolution {
+            typevars,
+            dependencies: dependencies.into_boxed_slice(),
+            validity,
+        };
         let pending = PendingCandidateSolution {
             candidate,
             source_orders,
