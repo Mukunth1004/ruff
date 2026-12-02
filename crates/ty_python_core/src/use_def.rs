@@ -261,6 +261,7 @@ use smallvec::SmallVec;
 use thin_vec::ThinVec;
 
 use crate::ast_ids::ScopedUseId;
+use crate::builder::ScopeTables;
 use crate::definition::{Definition, DefinitionCategory, DefinitionState};
 use crate::frozen::{FrozenMap, PackedIds};
 use crate::member::ScopedMemberId;
@@ -1076,7 +1077,7 @@ impl StubParameterLayout {
 /// when we enter its first child or need its builder after leaving the scope.
 #[derive(Default)]
 pub(super) struct UseDefMaps<'db> {
-    scopes: IndexVec<FileScopeId, ScopeMap<'db>>,
+    scopes: ScopeTables<ScopeMap<'db>>,
     leaf: Option<UseDefMapBuilder<'db>>,
     interner: UseDefMapInterner,
 }
@@ -1088,13 +1089,32 @@ enum ScopeMap<'db> {
 }
 
 impl<'db> UseDefMaps<'db> {
+    /// A deferred body keeps its original scope ID and has no mutable parent scopes.
+    pub(super) fn for_body(scope: FileScopeId) -> Self {
+        Self {
+            scopes: ScopeTables::body(scope, ScopeMap::Leaf),
+            leaf: Some(UseDefMapBuilder::new(ScopeKind::Function)),
+            interner: UseDefMapInterner::default(),
+        }
+    }
+
+    /// A deferred body has no nested scopes, so its builder stays in the leaf slot.
+    pub(super) fn finish_body(mut self) -> Arc<UseDefMap<'db>> {
+        let builder = self.leaf.expect("expected a function body");
+        Arc::new(builder.finish(&mut self.interner))
+    }
+
     pub(super) fn push(&mut self, kind: ScopeKind) {
         if let Some(parent) = self.leaf.take() {
-            let scope = self.scopes.last_mut().expect("expected a parent scope");
+            let scope = self
+                .scopes
+                .values
+                .last_mut()
+                .expect("expected a parent scope");
             debug_assert!(matches!(scope, ScopeMap::Leaf));
             *scope = ScopeMap::Building(Box::new(parent));
         }
-        self.scopes.push(ScopeMap::Leaf);
+        self.scopes.values.push(ScopeMap::Leaf);
         self.leaf = Some(UseDefMapBuilder::new(kind));
     }
 
@@ -1122,6 +1142,7 @@ impl<'db> UseDefMaps<'db> {
 
     pub(super) fn finish(mut self) -> FrozenIndexVec<FileScopeId, Option<Arc<UseDefMap<'db>>>> {
         self.scopes
+            .values
             .into_iter()
             .map(|scope| match scope {
                 ScopeMap::Leaf => unreachable!("all scopes have been popped"),

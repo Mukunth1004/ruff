@@ -111,7 +111,7 @@ impl<'db> TypeInferenceBuilder<'db, '_> {
         // Quoting a nested test identifies which part of the enclosing condition is redundant.
         let should_quote_test_expression = || {
             !matches!(test, ast::Expr::Name(_) | ast::Expr::Attribute(_))
-                || !self.index.is_boolean_test_root(test)
+                || !self.index.is_boolean_test_root(db, test)
         };
 
         let annotate_inferred_type = |diagnostic: &mut LintDiagnosticGuard| {
@@ -321,7 +321,7 @@ impl<'db> TypeInferenceBuilder<'db, '_> {
                         first_party_annotation = Some(IterableAnnotation {
                             range: FileRange::new(file, annotation.range()),
                             scope: semantic_index(db, single_definition.program_file(db))
-                                .expression_scope_id(annotation),
+                                .expression_scope_id(db, annotation),
                             iterable_ranges: self
                                 .iterable_annotation_ranges(single_definition, annotation),
                         });
@@ -947,9 +947,9 @@ impl<'db> TypeInferenceBuilder<'db, '_> {
         let db = self.db();
         let file = definition.program_file(db);
         let index = semantic_index(db, file);
-        let scope = index.try_expression_scope_id(expression).or_else(|| {
+        let scope = index.try_expression_scope_id(db, expression).or_else(|| {
             let module = parsed_module(db, definition.python_file(db)).load(db);
-            index.annotation_parent_scope_id(&module, expression)
+            index.annotation_parent_scope_id(db, &module, expression)
         })?;
         Some(definition_expression_type_in_scope(
             db,
@@ -1507,10 +1507,10 @@ impl<'db> TypeInferenceBuilder<'db, '_> {
 
         let db = self.db();
         let env = self.program_environment();
-        let places = self.index.place_table(self.scope().file_scope_id(db));
+        let places = self.index.place_table(db, self.scope().file_scope_id(db));
 
         let predicate = Predicate {
-            node: PredicateNode::Expression(self.index.expression(test)),
+            node: PredicateNode::Expression(self.index.expression(db, test)),
             is_positive: false,
         };
 

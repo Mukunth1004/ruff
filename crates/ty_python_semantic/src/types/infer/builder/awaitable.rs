@@ -78,14 +78,13 @@ impl<'db> TypeInferenceBuilder<'db, '_> {
     /// Accounts for asynchronous functions, notebook cells, annotation restrictions, enclosing
     /// scopes, and the different scoping behavior of comprehensions and generator expressions.
     pub(super) fn can_await_here(&self, expression: &ast::Expr) -> bool {
-        let Some(expression_scope) = self.index.try_expression_scope_id(expression) else {
+        let db = self.db();
+        let Some(expression_scope) = self.index.try_expression_scope_id(db, expression) else {
             return false;
         };
-        let annotation_parent_scope = self
-            .index
-            .annotation_parent_scope_id(self.module(), expression);
-
-        let db = self.db();
+        let annotation_parent_scope =
+            self.index
+                .annotation_parent_scope_id(db, self.module(), expression);
 
         let mut in_eager_comprehension = false;
 

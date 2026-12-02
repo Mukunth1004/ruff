@@ -208,7 +208,7 @@ impl<'db> FieldMetadata<'db> {
         // in its own scope, which also applies to names inside a quoted annotation.
         let file = definition.program_file(db);
         let scope = semantic_index(db, file)
-            .expression_scope_id(annotation)
+            .expression_scope_id(db, annotation)
             .to_scope_id(db, file);
         let mut parsed;
         while let Expr::StringLiteral(string) = annotation {

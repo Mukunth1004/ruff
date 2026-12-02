@@ -344,7 +344,7 @@ fn referenced_name_definition<'db>(
         } else {
             PlaceLoadMode::AtExpression(expression)
         };
-        (index.expression_scope_id(&expression), mode)
+        (index.expression_scope_id(db, &expression), mode)
     };
     let place_expr = PlaceExpr::from_expr_name(name);
     let mut procedure = PlaceLoadResolutionProcedure::new(
@@ -528,9 +528,9 @@ impl<'ast> Visitor<'ast> for LegacyTypeVarCollector<'_> {
             let file = self.alias_definition.program_file(self.db);
             let source = source_text(self.db, file.python_file(self.db).file(self.db));
             if let Ok(parsed) = parsed_string_annotation(source.as_str(), string_literal) {
-                let string_scope = self
-                    .string_annotation_scope
-                    .unwrap_or_else(|| semantic_index(self.db, file).expression_scope_id(expr));
+                let string_scope = self.string_annotation_scope.unwrap_or_else(|| {
+                    semantic_index(self.db, file).expression_scope_id(self.db, expr)
+                });
                 let previous_scope = self.string_annotation_scope.replace(string_scope);
                 self.visit_expr(parsed.expr());
                 self.string_annotation_scope = previous_scope;

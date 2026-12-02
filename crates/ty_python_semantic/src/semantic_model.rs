@@ -116,7 +116,7 @@ impl<'db> SemanticModel<'db> {
 
         if index.visible_ancestor_scopes(scope).any(|(scope, _)| {
             index
-                .place_table(scope)
+                .place_table(self.db, scope)
                 .symbol_by_name(name)
                 .is_some_and(|symbol| symbol.is_bound() || symbol.is_declared())
         }) {
@@ -382,7 +382,9 @@ impl<'db> SemanticModel<'db> {
     pub fn scope(&self, node: ast::AnyNodeRef<'_>) -> Option<FileScopeId> {
         let index = semantic_index(self.db, self.program_file());
         match self.node_in_ast(node) {
-            ast::AnyNodeRef::Identifier(identifier) => index.try_expression_scope_id(identifier),
+            ast::AnyNodeRef::Identifier(identifier) => {
+                index.try_expression_scope_id(self.db, identifier)
+            }
 
             // Nodes implementing `HasDefinition`
             ast::AnyNodeRef::StmtFunctionDef(function) => Some(
@@ -409,7 +411,7 @@ impl<'db> SemanticModel<'db> {
             ast::AnyNodeRef::ExceptHandlerExceptHandler(handler) => handler
                 .optional_definition(self)
                 .map(|definition| definition.scope(self.db).file_scope_id(self.db))
-                .or_else(|| index.try_expression_scope_id(handler.type_.as_deref()?))
+                .or_else(|| index.try_expression_scope_id(self.db, handler.type_.as_deref()?))
                 .or(Some(FileScopeId::global())),
             ast::AnyNodeRef::TypeParamTypeVar(var) => {
                 Some(var.definition(self).scope(self.db).file_scope_id(self.db))
@@ -421,7 +423,7 @@ impl<'db> SemanticModel<'db> {
                 // expression that we're in, then just
                 // fall back to the global scope.
                 None => Some(FileScopeId::global()),
-                Some(expr) => index.try_expression_scope_id(&expr),
+                Some(expr) => index.try_expression_scope_id(self.db, &expr),
             },
         }
     }
@@ -458,7 +460,7 @@ impl<'db> SemanticModel<'db> {
         // Require an expression use ID to exclude plain stores. Names in parsed string annotations
         // have no use IDs, so check them after inference instead.
         if self.in_string_annotation_expr.is_none() {
-            index.try_expression_use_id(expression)?;
+            index.try_expression_use_id(self.db, expression)?;
         }
 
         let env = self.program_environment();
@@ -581,7 +583,7 @@ impl<'db> SemanticModel<'db> {
         let index = semantic_index(self.db, self.program_file());
         // When looking up scopes, use the expr in the top-level AST
         // (we might be trying to enter a sub-sub-AST, so this isn't silly)
-        let file_scope = index.expression_scope_id(&self.expr_ref_in_ast(expr));
+        let file_scope = index.expression_scope_id(self.db, &self.expr_ref_in_ast(expr));
         let scope = file_scope.to_scope_id(self.db, self.program_file());
         // When querying whether the expr is a string annotation, we do however use the actual expr
         // (the inference engine should record this information even for sub-nodes)
@@ -830,10 +832,10 @@ impl<'db> SemanticModel<'db> {
         }
 
         let index = semantic_index(self.db, self.file);
-        let Some(scope) = index.try_expression_scope_id(receiver) else {
+        let Some(scope) = index.try_expression_scope_id(self.db, receiver) else {
             return Vec::new();
         };
-        let Some(use_id) = index.try_expression_use_id(receiver.into()) else {
+        let Some(use_id) = index.try_expression_use_id(self.db, receiver.into()) else {
             return Vec::new();
         };
         DefinitionResolution::from_bindings(
@@ -861,7 +863,7 @@ impl<'db> SemanticModel<'db> {
             }
             DefinitionKind::StarImport(import) => {
                 let Some(symbol) = semantic_index(self.db, file)
-                    .place_table(definition.file_scope(self.db))
+                    .place_table(self.db, definition.file_scope(self.db))
                     .place(definition.place(self.db))
                     .as_symbol()
                 else {
@@ -881,7 +883,10 @@ impl<'db> SemanticModel<'db> {
         };
         let target_file = ProgramFile::new(self.db, target_file, env.program(self.db));
         let index = semantic_index(self.db, target_file);
-        let Some(id) = index.place_table(FileScopeId::global()).symbol_id(name) else {
+        let Some(id) = index
+            .place_table(self.db, FileScopeId::global())
+            .symbol_id(name)
+        else {
             return;
         };
         let resolution = DefinitionResolution::from_bindings(
@@ -899,7 +904,7 @@ impl<'db> SemanticModel<'db> {
     ) -> Option<Type<'db>> {
         let expr = ast::ExprRef::from(string_expr);
         let index = semantic_index(self.db, self.program_file());
-        let file_scope = index.try_expression_scope_id(&self.expr_ref_in_ast(expr))?;
+        let file_scope = index.try_expression_scope_id(self.db, &self.expr_ref_in_ast(expr))?;
         let scope = file_scope.to_scope_id(self.db, self.program_file());
 
         infer_complete_scope_types(self.db, scope).try_expected_type(expr)
@@ -1008,7 +1013,7 @@ impl HasType for ast::ExprRef<'_> {
         // `try_expr_ref_in_ast` guarding this, for now just use `try_expression_scope_id`.
         // The problematic input is `x: "float` (with a dangling quote). I imagine the issue
         // is we're too eagerly setting `is_string_annotation` in inference.
-        let file_scope = index.try_expression_scope_id(&model.expr_ref_in_ast(*self))?;
+        let file_scope = index.try_expression_scope_id(model.db, &model.expr_ref_in_ast(*self))?;
         let scope = file_scope.to_scope_id(model.db, file);
 
         infer_complete_scope_types(model.db, scope).try_expression_type(*self)

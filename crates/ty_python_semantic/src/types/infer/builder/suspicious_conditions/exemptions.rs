@@ -399,7 +399,7 @@ fn place_condition_definition_info<'db>(
 ) -> ConditionDefinitionInfo<'db> {
     let mut info = ConditionDefinitionInfo::default();
     let index = semantic_index(db, file);
-    if let Some(scope) = index.try_expression_scope_id(expression)
+    if let Some(scope) = index.try_expression_scope_id(db, expression)
         && let Some(place_expr) = PlaceExpr::try_from_expr(expression)
     {
         let scope = scope.to_scope_id(db, file);
@@ -801,7 +801,7 @@ fn definition_contains_special_cased_condition<'db>(
     // Binding inference does not always retain the source expression's types: unpacked targets
     // share a source, and a comprehension's first iterable belongs to the enclosing scope.
     // Read those types from the standalone expression query, without re-entering scope inference.
-    let standalone = semantic_index(db, program_file).try_expression(source_expression);
+    let standalone = semantic_index(db, program_file).try_expression(db, source_expression);
     let mut expression_inference = None;
     let mut definition_inference = None;
 

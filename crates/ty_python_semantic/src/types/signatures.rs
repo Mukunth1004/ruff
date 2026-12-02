@@ -80,7 +80,7 @@ pub(super) fn function_signature_expression_type<'db>(
 ) -> Type<'db> {
     let file = definition.program_file(db);
     let index = semantic_index(db, file);
-    let file_scope = index.expression_scope_id(expression);
+    let file_scope = index.expression_scope_id(db, expression);
     let scope = file_scope.to_scope_id(db, file);
     if scope == definition.scope(db) {
         // expression is in the function definition scope, but always deferred

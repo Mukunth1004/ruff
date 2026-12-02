@@ -1686,9 +1686,9 @@ impl TypeCheckingBlock {
                     let ast::AnyNodeRef::StmtIf(statement) = node else {
                         return None;
                     };
-                    index.try_expression_scope_id(statement.test.as_ref())
+                    index.try_expression_scope_id(db, statement.test.as_ref())
                 })
-                .is_some_and(|scope| index.is_in_type_checking_block(scope, self.range))
+                .is_some_and(|scope| index.is_in_type_checking_block(db, scope, self.range))
         })
     }
 }

@@ -195,7 +195,7 @@ pub(crate) fn scoped_definitions_for_name<'db>(
     // Search through the scope hierarchy: start from the current scope and
     // traverse up through parent scopes to find definitions
     for (scope_id, _scope) in index.visible_ancestor_scopes(file_scope) {
-        let place_table = index.place_table(scope_id);
+        let place_table = index.place_table(db, scope_id);
 
         let Some(symbol_id) = place_table.symbol_id(name_str) else {
             continue; // Name not found in this scope, try parent scope
@@ -487,10 +487,10 @@ fn definitions_for_attribute_in_class_hierarchy<'db>(
 
         for function_scope_id in attribute_scopes(db, class_scope) {
             if let Some(place_id) = index
-                .place_table(function_scope_id)
+                .outline_place_table(function_scope_id)
                 .member_id_by_instance_attribute_name(attribute_name)
             {
-                let use_def = index.use_def_map(db, function_scope_id);
+                let use_def = index.outline_use_def_map(db, function_scope_id);
                 let resolved_in_scope = resolve_reachable_definitions(
                     db,
                     env,

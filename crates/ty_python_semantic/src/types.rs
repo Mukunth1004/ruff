@@ -305,6 +305,7 @@ pub(crate) fn may_exist_at_runtime<'db>(db: &'db dyn Db, definition: Definition<
 
     // Definitions inside an `if TYPE_CHECKING` block are never available at runtime.
     if semantic_index(db, file).is_in_type_checking_block(
+        db,
         definition.file_scope(db),
         definition.full_range(db, &module).range(),
     ) {
@@ -409,7 +410,7 @@ fn definition_expression_type<'db>(
 ) -> Type<'db> {
     let file = definition.program_file(db);
     let index = semantic_index(db, file);
-    let file_scope = index.expression_scope_id(expression);
+    let file_scope = index.expression_scope_id(db, expression);
     let scope = file_scope.to_scope_id(db, file);
     definition_expression_type_in_scope(db, definition, expression, scope)
 }
@@ -485,7 +486,7 @@ fn definition_expression_annotation<'db>(
 ) -> TypeAndQualifiers<'db> {
     let file = definition.program_file(db);
     let index = semantic_index(db, file);
-    let file_scope = index.expression_scope_id(expression);
+    let file_scope = index.expression_scope_id(db, expression);
     let scope = file_scope.to_scope_id(db, file);
     if scope == definition.scope(db) {
         let inference = infer_deferred_types(db, definition);

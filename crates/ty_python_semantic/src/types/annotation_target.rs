@@ -18,7 +18,7 @@ pub fn is_valid_annotation_target(db: &dyn Db, file: ProgramFile, target: &ast::
         return target.is_name_expr();
     };
     let index = semantic_index(db, file);
-    let scope_id = index.expression_scope_id(target);
+    let scope_id = index.expression_scope_id(db, target);
     let scope = scope_id.to_scope_id(db, file);
     if is_instance_attribute_assignment(db, index, scope, attribute) {
         return true;
@@ -63,7 +63,7 @@ pub(super) fn is_instance_attribute_assignment(
     let Some(place_expr) = PlaceExpr::try_from_expr(target) else {
         return false;
     };
-    let place_table = index.place_table(scope.file_scope_id(db));
+    let place_table = index.place_table(db, scope.file_scope_id(db));
     let Some(ScopedPlaceId::Member(member_id)) = place_table.place_id(&place_expr) else {
         return false;
     };
@@ -94,7 +94,7 @@ pub(super) fn receiver_method_scope(
         .visible_ancestor_scopes(scope.file_scope_id(db))
         .find_map(|(scope_id, scope)| {
             index
-                .place_table(scope_id)
+                .place_table(db, scope_id)
                 .symbol_by_name(receiver_name)
                 .filter(|symbol| symbol.is_local() || symbol.is_global())
                 .map(|symbol| (scope_id, scope, symbol))

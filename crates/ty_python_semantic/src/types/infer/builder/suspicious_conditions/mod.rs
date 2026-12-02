@@ -442,7 +442,7 @@ impl<'db> TypeInferenceBuilder<'db, '_> {
             return;
         }
 
-        if !self.index.is_boolean_test_root(test) {
+        if !self.index.is_boolean_test_root(self.db(), test) {
             return;
         }
 
@@ -483,7 +483,7 @@ impl<'db> TypeInferenceBuilder<'db, '_> {
         }
 
         // Avoid duplicate diagnostics if we're visiting a nested boolean test.
-        if !self.index.is_boolean_test_root(&unary.operand) {
+        if !self.index.is_boolean_test_root(self.db(), &unary.operand) {
             return;
         }
 
@@ -1208,10 +1208,11 @@ struct SubexpressionChecker<'a, 'ast, 'db> {
 impl<'ast> Visitor<'ast> for SubexpressionChecker<'_, 'ast, '_> {
     fn visit_expr(&mut self, expression: &'ast ast::Expr) {
         let builder = self.builder;
+        let db = builder.db();
 
         // Lambda bodies and comprehension scopes have their own inference and test owners.
-        if builder.index.try_expression_scope_id(expression)
-            != Some(builder.scope().file_scope_id(builder.db()))
+        if builder.index.try_expression_scope_id(db, expression)
+            != Some(builder.scope().file_scope_id(db))
         {
             return;
         }
