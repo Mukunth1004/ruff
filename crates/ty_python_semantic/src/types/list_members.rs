@@ -229,7 +229,7 @@ impl<'db> AllMembers<'db> {
 
             Type::NominalInstance(instance) => {
                 let class = instance.class(db, env);
-                if let Some((class_literal, _)) = class.static_class_literal(db) {
+                if let Some(class_literal) = class.static_class_literal(db) {
                     self.extend_with_instance_members(db, env, ty, class_literal);
                     self.extend_with_synthetic_members(
                         db,
@@ -295,7 +295,7 @@ impl<'db> AllMembers<'db> {
                     self.extend_with_type(db, env, KnownClass::Type.to_instance(db, env));
                 }
                 SubclassOfInner::Protocol(protocol) => {
-                    if let Some((class_literal, _)) = protocol
+                    if let Some(class_literal) = protocol
                         .class_origin(db)
                         .and_then(|origin| origin.static_class_literal(db))
                     {
@@ -318,7 +318,7 @@ impl<'db> AllMembers<'db> {
                 }
                 _ => {
                     if let Some(class_type) = subclass_of_type.subclass_of().into_class(db, env)
-                        && let Some((class_literal, _)) = class_type.static_class_literal(db)
+                        && let Some(class_literal) = class_type.static_class_literal(db)
                     {
                         let static_class = ClassLiteral::Static(class_literal);
                         self.extend_with_class_members(db, env, ty, static_class);
@@ -392,7 +392,7 @@ impl<'db> AllMembers<'db> {
                 }
                 Type::SubclassOf(subclass_of) => {
                     if let Some(class) = subclass_of.subclass_of().into_class(db, env)
-                        && let Some((class_literal, _)) = class.static_class_literal(db)
+                        && let Some(class_literal) = class.static_class_literal(db)
                     {
                         self.extend_with_class_members(
                             db,
@@ -541,7 +541,7 @@ impl<'db> AllMembers<'db> {
         for parent in class_literal
             .iter_mro(db)
             .filter_map(ClassBase::into_class)
-            .filter_map(|class| class.static_class_literal(db).map(|(lit, _)| lit))
+            .filter_map(|class| class.static_class_literal(db))
         {
             self.extend_with_slot_members(db, env, ty, parent);
 
@@ -627,7 +627,7 @@ impl<'db> AllMembers<'db> {
         };
 
         self.extend_with_class_members(db, env, ty, metaclass.class_literal(db));
-        if let Some((metaclass, _)) = metaclass.static_class_literal(db) {
+        if let Some(metaclass) = metaclass.static_class_literal(db) {
             self.extend_with_instance_members(db, env, ty, metaclass);
         }
     }
