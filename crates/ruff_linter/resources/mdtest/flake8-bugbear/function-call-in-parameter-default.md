@@ -50,3 +50,107 @@ class Client:
 
     def connect(self, Config=Config()): ...
 ```
+
+## Additional immutable calls
+
+Configured immutable FastAPI calls and immutable annotations are exempt; an unresolved name is
+not treated as an imported call. The module-qualified `B008_extended.Class` setting exempts the
+class defined in that module. A `NewType` based on an immutable type is allowed, while one based
+on a mutable type is reported.
+
+```toml
+target-version = "py315"
+lint.select = ["B008"]
+lint.flake8-bugbear.extend-immutable-calls = [
+    "fastapi.Depends",
+    "fastapi.Query",
+    "custom.ImmutableTypeA",
+    "B008_extended.Class",
+]
+```
+
+<!-- fmt:off -->
+
+`B008_extended.py`:
+
+```py
+from typing import List
+
+import fastapi
+import custom
+from fastapi import Query
+
+
+def okay(db=fastapi.Depends(get_db)):
+    ...
+
+
+def okay(data: List[str] = fastapi.Query(None)):
+    ...
+
+
+def okay(data: List[str] = Query(None)):
+    ...
+
+
+def okay(data: custom.ImmutableTypeA = foo()):
+    ...
+
+
+# snapshot: function-call-in-parameter-default
+def error_due_to_missing_import(data: List[str] = Depends(None)):
+    ...
+
+
+class Class:
+    pass
+
+
+def okay(obj=Class()):
+    ...
+
+
+# snapshot: function-call-in-parameter-default
+def error(obj=OtherClass()):
+    ...
+
+
+# https://github.com/astral-sh/ruff/issues/12717
+
+from typing import NewType
+
+N = NewType("N", int)
+L = NewType("L", list[str])
+
+def okay(obj = N()): ...
+# snapshot: function-call-in-parameter-default
+def error(obj = L()): ...
+
+
+def okay(obj: frozenset[str] = foo()): ...
+
+```
+
+```snapshot
+error[B008]: Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+  --> src/B008_extended.py:25:51
+   |
+25 | def error_due_to_missing_import(data: List[str] = Depends(None)):
+   |                                                   ^^^^^^^^^^^^^
+
+
+error[B008]: Do not perform function call `OtherClass` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+  --> src/B008_extended.py:38:15
+   |
+38 | def error(obj=OtherClass()):
+   |               ^^^^^^^^^^^^
+
+
+error[B008]: Do not perform function call `L` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+  --> src/B008_extended.py:51:17
+   |
+51 | def error(obj = L()): ...
+   |                 ^^^
+```
+
+<!-- fmt:on -->
