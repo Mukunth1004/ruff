@@ -18,3 +18,7 @@ trim_trailing_whitespace = false
 
 [*.md]
 max_line_length = 100
+
+# Inline mdtest snapshots can contain significant trailing whitespace in source and fixes.
+[crates/ruff_linter/resources/mdtest/**/*.md]
+trim_trailing_whitespace = false
