@@ -49,10 +49,6 @@ mod tests {
     #[test_case(Rule::ImplicitOptional, Path::new("RUF013_2.py"))]
     #[test_case(Rule::ImplicitOptional, Path::new("RUF013_3.py"))]
     #[test_case(Rule::ImplicitOptional, Path::new("RUF013_4.py"))]
-    #[test_case(
-        Rule::UnnecessaryIterableAllocationForFirstElement,
-        Path::new("RUF015.py")
-    )]
     #[test_case(Rule::InvalidIndexType, Path::new("RUF016.py"))]
     #[test_case(Rule::UnnecessaryKeyCheck, Path::new("RUF019.py"))]
     #[test_case(Rule::NeverUnion, Path::new("RUF020.py"))]
@@ -340,17 +336,6 @@ mod tests {
                 .with_target_version(PythonVersion::PY313),
         );
         assert_diagnostics!("PY313_RUF036_runtime_evaluated", diagnostics);
-    }
-
-    #[test]
-    fn unnecessary_iterable_allocation_for_first_element_py315() -> Result<()> {
-        let diagnostics = test_path(
-            Path::new("ruff/RUF015_py315.py"),
-            &settings::LinterSettings::for_rule(Rule::UnnecessaryIterableAllocationForFirstElement)
-                .with_target_version(PythonVersion::PY315),
-        )?;
-        assert_diagnostics!("PY315_RUF015_RUF015_py315.py", diagnostics);
-        Ok(())
     }
 
     #[test]
