@@ -1,74 +1,57 @@
 ---
 source: crates/ruff_linter/src/rules/pyflakes/mod.rs
 ---
-F722 Syntax error in forward annotation: Expected an expression
-  --> F722.py:9:12
+F722 Syntax error in forward annotation: Unexpected token at the end of an expression
+  --> F722.py:16:11
    |
- 9 | def g() -> "///":
-   |            ^^^^^
-10 |     pass
-   |
-
-F722 Syntax error in forward annotation: Got unexpected token ☃
-  --> F722.py:13:4
-   |
-13 | X: """List[int]"""'☃' = []
-   |    ^^^^^^^^^^^^^^^^^^
-14 |
-15 | # Type annotations with triple quotes can contain newlines and indentation
+14 |   """
+15 |
+16 |   invalid1: """
+   |  ___________^
+17 | |         int |
+18 | | str)
+19 | | """
+   | |___^
+20 |
+21 |   invalid2: """
    |
 
 F722 Syntax error in forward annotation: Unexpected token at the end of an expression
-  --> F722.py:30:11
+  --> F722.py:21:11
    |
-28 |   """
-29 |
-30 |   invalid1: """
+19 |   """
+20 |
+21 |   invalid2: """
    |  ___________^
-31 | |         int |
-32 | | str)
-33 | | """
+22 | |         int) |
+23 | | str
+24 | | """
    | |___^
-34 |
-35 |   invalid2: """
-   |
-
-F722 Syntax error in forward annotation: Unexpected token at the end of an expression
-  --> F722.py:35:11
-   |
-33 |   """
-34 |
-35 |   invalid2: """
-   |  ___________^
-36 | |         int) |
-37 | | str
-38 | | """
-   | |___^
-39 |   invalid3: """
-40 |           ((int)
+25 |   invalid3: """
+26 |           ((int)
    |
 
 F722 Syntax error in forward annotation: unexpected EOF while parsing
-  --> F722.py:39:11
+  --> F722.py:25:11
    |
-37 |   str
-38 |   """
-39 |   invalid3: """
+23 |   str
+24 |   """
+25 |   invalid3: """
    |  ___________^
-40 | |         ((int)
-41 | | """
+26 | |         ((int)
+27 | | """
    | |___^
-42 |   invalid4: """
-43 |           (int
+28 |   invalid4: """
+29 |           (int
    |
 
 F722 Syntax error in forward annotation: unexpected EOF while parsing
-  --> F722.py:42:11
+  --> F722.py:28:11
    |
-40 |           ((int)
-41 |   """
-42 |   invalid4: """
+26 |           ((int)
+27 |   """
+28 |   invalid4: """
    |  ___________^
-43 | |         (int
-44 | | """
+29 | |         (int
+30 | | """
    | |___^

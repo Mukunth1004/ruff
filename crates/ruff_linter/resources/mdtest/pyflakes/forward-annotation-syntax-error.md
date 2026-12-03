@@ -49,3 +49,167 @@ select = ["F704"]
 ```py
 invalid: "(yield 1)"
 ```
+
+## Decorator scope
+
+```toml
+target-version = "py315"
+lint.select = ["F722"]
+```
+
+Applying `no_type_check` to a class does not suppress invalid annotations in its method.
+
+```py
+from typing import no_type_check
+
+
+@no_type_check
+class C:
+    # snapshot: forward-annotation-syntax-error
+    # snapshot: forward-annotation-syntax-error
+    def f(self, arg: "this isn't python") -> "this isn't python either":
+        x: "this also isn't python" = 1  # snapshot: forward-annotation-syntax-error
+
+
+```
+
+```snapshot
+error[F722]: Syntax error in forward annotation: Unexpected token at the end of an expression
+ --> src/mdtest_snippet.py:8:22
+  |
+8 |     def f(self, arg: "this isn't python") -> "this isn't python either":
+  |                      ^^^^^^^^^^^^^^^^^^^
+
+
+error[F722]: Syntax error in forward annotation: Unexpected token at the end of an expression
+ --> src/mdtest_snippet.py:8:46
+  |
+8 |     def f(self, arg: "this isn't python") -> "this isn't python either":
+  |                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+
+error[F722]: Syntax error in forward annotation: Unexpected token at the end of an expression
+ --> src/mdtest_snippet.py:9:12
+  |
+9 |         x: "this also isn't python" = 1  # snapshot: forward-annotation-syntax-error
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^
+```
+
+Applying the decorator directly to a function suppresses checks on its signature and local
+annotations.
+
+```py
+@no_type_check
+def f(arg: "this isn't python") -> "this isn't python either":
+    x: "this also isn't python" = 0
+
+```
+
+## Adjacent names
+
+```toml
+target-version = "py315"
+lint.select = ["F"]
+```
+
+Adjacent names do not form a valid annotation expression.
+
+```py
+
+a: 'A B'  # error: [forward-annotation-syntax-error] "Syntax error in forward annotation: Unexpected token at the end of an expression"
+
+```
+
+## Multiple statements
+
+```toml
+target-version = "py315"
+lint.select = ["F"]
+```
+
+A semicolon cannot separate multiple statements in an annotation expression.
+
+```py
+
+a: 'A; B'  # error: [forward-annotation-syntax-error] "Syntax error in forward annotation: Unexpected token at the end of an expression"
+
+```
+
+## Valid expression
+
+```toml
+target-version = "py315"
+lint.select = ["F"]
+```
+
+A quoted arithmetic expression parses successfully.
+
+```py
+
+a: '1 + 2'
+
+```
+
+## Annotated assignment
+
+```toml
+target-version = "py315"
+lint.select = ["F"]
+```
+
+An annotated assignment is not a valid annotation expression.
+
+```py
+
+a: 'a: "A"'  # error: [forward-annotation-syntax-error] "Syntax error in forward annotation: Unexpected token at the end of an expression"
+
+```
+
+## Invalid quoted return and concatenated annotations
+
+```toml
+target-version = "py315"
+lint.select = ["F722"]
+```
+
+A quoted reference to a defined class is accepted. A return annotation that is not an expression is
+reported, and an implicitly concatenated annotation is parsed as one complete string.
+
+<!-- fmt:off -->
+
+```py
+class A:
+    pass
+
+
+def f() -> "A":
+    pass
+
+
+# snapshot: forward-annotation-syntax-error
+def g() -> "///":
+    pass
+
+
+# snapshot: forward-annotation-syntax-error
+X: """List[int]"""'☃' = []
+
+
+```
+
+```snapshot
+error[F722]: Syntax error in forward annotation: Expected an expression
+  --> src/mdtest_snippet.py:10:12
+   |
+10 | def g() -> "///":
+   |            ^^^^^
+
+
+error[F722]: Syntax error in forward annotation: Got unexpected token ☃
+  --> src/mdtest_snippet.py:15:4
+   |
+15 | X: """List[int]"""'☃' = []
+   |    ^^^^^^^^^^^^^^^^^^
+```
+
+<!-- fmt:on -->
