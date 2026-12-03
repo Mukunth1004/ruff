@@ -8,10 +8,6 @@ class OneAttributeClass2:
     ...  # Error
     value: int
 
-class MyClass:
-    ...
-    value: int
-
 class TwoEllipsesClass:
     ...
     ...  # Error
