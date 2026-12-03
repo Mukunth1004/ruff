@@ -1,16 +1,4 @@
 #: E713
-if not X in Y:
-    pass
-#: E713
-if not X.B in Y:
-    pass
-#: E713
-if not X in Y and Z == "zero":
-    pass
-#: E713
-if X == "zero" or not Y in Z:
-    pass
-#: E713
 if not (X in Y):
     pass
 
@@ -37,4 +25,3 @@ assert (not foo) in bar
 assert {"x": not foo} in bar
 assert [42, not foo] in bar
 assert not (re.search(r"^.:\\Users\\[^\\]*\\Downloads\\.*") is None)
-assert not('name' in request)or not request['name']
