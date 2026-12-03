@@ -609,7 +609,7 @@ impl PathAssignments {
         self.substituted_constraints.contains(&constraint)
     }
 
-    fn assignment_holds(&self, assignment: Assignment<AtomicConstraintId>) -> bool {
+    pub(super) fn assignment_holds(&self, assignment: Assignment<AtomicConstraintId>) -> bool {
         self.assignment_index(assignment).is_some()
     }
 
