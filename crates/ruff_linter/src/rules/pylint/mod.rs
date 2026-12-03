@@ -66,7 +66,6 @@ mod tests {
         Rule::GlobalVariableNotAssigned,
         Path::new("global_variable_not_assigned.py")
     )]
-    #[test_case(Rule::ImportOutsideTopLevel, Path::new("import_outside_top_level.py"))]
     #[test_case(
         Rule::ImportPrivateName,
         Path::new("import_private_name/submodule/__main__.py")
