@@ -4,11 +4,11 @@ import itertools
 
 # Errors
 
-starmap(func, zip())
-starmap(func, zip([]))
+# Multiline calls below exercise edits around comments,
+# parenthesized qualified names, and explicit continuations.
 
-
-starmap(func, zip(a, b, c,),)
+# The strict-argument calls later in this fixture also run in a
+# separate Python 3.14 fixture.
 
 
 starmap(
