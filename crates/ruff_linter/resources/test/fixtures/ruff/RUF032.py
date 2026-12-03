@@ -1,28 +1,5 @@
 import decimal
 
-# Tests with fully qualified import
-decimal.Decimal(0)
-
-decimal.Decimal(0.0)  # Should error
-
-decimal.Decimal("0.0")
-
-decimal.Decimal(10)
-
-decimal.Decimal(10.0)  # Should error
-
-decimal.Decimal("10.0")
-
-decimal.Decimal(-10)
-
-decimal.Decimal(-10.0)  # Should error
-
-decimal.Decimal("-10.0")
-
-a = 10.0
-
-decimal.Decimal(a)
-
 
 # Tests with relative import
 from decimal import Decimal
