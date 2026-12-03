@@ -75,7 +75,8 @@ impl ModuleTokens<'_> {
             // would not reproduce the tokens that correspond to this AST.
             let source = source_text(db, file);
             let options = parse_options(db, file, self.module.python_version);
-            let (_, tokens) = parse_unchecked(&source, options).into_parts();
+            let (_, mut tokens) = parse_unchecked(&source, options).into_parts();
+            tokens.shrink_to_fit();
             tokens
         });
         ModuleTokensRef { indexed }
@@ -730,9 +731,12 @@ mod indexed {
                 overflowed: false,
             };
 
-            let (parsed, tokens) = parsed.into_parts();
+            let (parsed, mut tokens) = parsed.into_parts();
             let tokens = match retention {
-                TokenRetention::Keep => OnceLock::from(tokens),
+                TokenRetention::Keep => {
+                    tokens.shrink_to_fit();
+                    OnceLock::from(tokens)
+                }
                 TokenRetention::Defer => {
                     drop(tokens);
                     OnceLock::new()

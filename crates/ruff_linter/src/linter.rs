@@ -765,7 +765,7 @@ pub fn parse_unchecked_source(
     // SAFETY: Safe because `PySourceType` always parses to a `ModModule`. See
     // `ruff_python_parser::parse_unchecked_source`. We use `parse_unchecked` (and thus
     // have to unwrap) in order to pass the `PythonVersion` via `ParseOptions`.
-    match source_kind.as_ipy_notebook() {
+    let mut parsed = match source_kind.as_ipy_notebook() {
         Some(notebook) => ruff_python_parser::parse_cells_unchecked(
             source_kind.source_code(),
             notebook.cell_offsets().content_ranges(),
@@ -774,7 +774,11 @@ pub fn parse_unchecked_source(
         None => ruff_python_parser::parse_unchecked(source_kind.source_code(), options)
             .try_into_module()
             .expect("PySourceType always parses into a module"),
-    }
+    };
+
+    // Release spare token capacity before allocating the index and semantic model.
+    parsed.shrink_tokens_to_fit();
+    parsed
 }
 
 #[cfg(test)]

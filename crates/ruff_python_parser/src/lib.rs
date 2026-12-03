@@ -372,7 +372,6 @@ pub fn parse_cells_unchecked(
     }
 
     body.shrink_to_fit();
-    tokens.shrink_to_fit();
     errors.shrink_to_fit();
     unsupported_syntax_errors.shrink_to_fit();
 
@@ -463,6 +462,11 @@ impl<T> Parsed<T> {
     /// Returns all the tokens for the parsed output.
     pub fn tokens(&self) -> &Tokens {
         &self.tokens
+    }
+
+    /// Releases excess capacity in the token buffer.
+    pub fn shrink_tokens_to_fit(&mut self) {
+        self.tokens.shrink_to_fit();
     }
 
     /// Separates the syntax tree and diagnostics from the token stream.
