@@ -45,3 +45,419 @@ def test_ok_positional_args():
     with pytest.deprecated_call("oops"):  # ok
         pass
 ```
+
+## Callable form of pytest.raises
+
+```toml
+target-version = "py315"
+lint.select = ["RUF061"]
+```
+
+<!-- fmt:off -->
+
+The context-manager form of `pytest.raises` is accepted, with or without binding the exception
+information.
+
+```py
+import pytest
+
+
+def func(a, b):
+    return a / b
+
+
+def test_ok():
+    with pytest.raises(ValueError):
+        raise ValueError
+
+
+def test_ok_as():
+    with pytest.raises(ValueError) as excinfo:
+        raise ValueError
+
+```
+
+Passing the callable and its arguments directly is reported, with an unsafe rewrite into a `with`
+statement.
+
+```py
+
+def test_error_trivial():
+    # snapshot: pytest-legacy-callable-form
+    pytest.raises(ZeroDivisionError, func, 1, b=0)
+
+```
+
+```snapshot
+error[RUF061]: Use context-manager form of `pytest.raises()`
+  --> src/mdtest_snippet.py:20:5
+   |
+20 |     pytest.raises(ZeroDivisionError, func, 1, b=0)
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: Use `pytest.raises()` as a context-manager
+   |
+19 |     # snapshot: pytest-legacy-callable-form
+   -     pytest.raises(ZeroDivisionError, func, 1, b=0)
+20 +     with pytest.raises(ZeroDivisionError):
+21 +         func(1, b=0)
+22 |
+   |
+note: This is an unsafe fix and may change runtime behavior
+```
+
+A chained `.match()` becomes the context manager’s `match` argument.
+
+```py
+
+def test_error_match():
+    # snapshot: pytest-legacy-callable-form
+    pytest.raises(ZeroDivisionError, func, 1, b=0).match("division by zero")
+
+```
+
+```snapshot
+error[RUF061]: Use context-manager form of `pytest.raises()`
+  --> src/mdtest_snippet.py:25:5
+   |
+25 |     pytest.raises(ZeroDivisionError, func, 1, b=0).match("division by zero")
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: Use `pytest.raises()` as a context-manager
+   |
+24 |     # snapshot: pytest-legacy-callable-form
+   -     pytest.raises(ZeroDivisionError, func, 1, b=0).match("division by zero")
+25 +     with pytest.raises(ZeroDivisionError, match="division by zero"):
+26 +         func(1, b=0)
+27 |
+   |
+note: This is an unsafe fix and may change runtime behavior
+```
+
+An assignment can bind the context manager’s exception information instead.
+
+```py
+
+def test_error_assign():
+    # snapshot: pytest-legacy-callable-form
+    excinfo = pytest.raises(ZeroDivisionError, func, 1, b=0)
+
+```
+
+```snapshot
+error[RUF061]: Use context-manager form of `pytest.raises()`
+  --> src/mdtest_snippet.py:30:15
+   |
+30 |     excinfo = pytest.raises(ZeroDivisionError, func, 1, b=0)
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: Use `pytest.raises()` as a context-manager
+   |
+29 |     # snapshot: pytest-legacy-callable-form
+   -     excinfo = pytest.raises(ZeroDivisionError, func, 1, b=0)
+30 +     with pytest.raises(ZeroDivisionError) as excinfo:
+31 +         func(1, b=0)
+32 |
+   |
+note: This is an unsafe fix and may change runtime behavior
+```
+
+The callable and expected exception may also be supplied by keyword.
+
+```py
+
+def test_error_kwargs():
+    # snapshot: pytest-legacy-callable-form
+    pytest.raises(func=func, expected_exception=ZeroDivisionError)
+
+```
+
+```snapshot
+error[RUF061]: Use context-manager form of `pytest.raises()`
+  --> src/mdtest_snippet.py:35:5
+   |
+35 |     pytest.raises(func=func, expected_exception=ZeroDivisionError)
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: Use `pytest.raises()` as a context-manager
+   |
+34 |     # snapshot: pytest-legacy-callable-form
+   -     pytest.raises(func=func, expected_exception=ZeroDivisionError)
+35 +     with pytest.raises(ZeroDivisionError):
+36 +         func()
+37 |
+   |
+note: This is an unsafe fix and may change runtime behavior
+```
+
+The fix keeps a later assertion that uses the bound exception information.
+
+```py
+
+def test_error_multi_statement():
+    # snapshot: pytest-legacy-callable-form
+    excinfo = pytest.raises(ValueError, int, "hello")
+    assert excinfo.match("^invalid literal")
+```
+
+```snapshot
+error[RUF061]: Use context-manager form of `pytest.raises()`
+  --> src/mdtest_snippet.py:40:15
+   |
+40 |     excinfo = pytest.raises(ValueError, int, "hello")
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: Use `pytest.raises()` as a context-manager
+   |
+39 |     # snapshot: pytest-legacy-callable-form
+   -     excinfo = pytest.raises(ValueError, int, "hello")
+40 +     with pytest.raises(ValueError) as excinfo:
+41 +         int("hello")
+42 |     assert excinfo.match("^invalid literal")
+   |
+note: This is an unsafe fix and may change runtime behavior
+```
+
+A supplied lambda is called inside the context manager.
+
+```py
+
+
+def test_error_lambda():
+    # snapshot: pytest-legacy-callable-form
+    pytest.raises(ZeroDivisionError, lambda: 1 / 0)
+
+```
+
+```snapshot
+error[RUF061]: Use context-manager form of `pytest.raises()`
+  --> src/mdtest_snippet.py:46:5
+   |
+46 |     pytest.raises(ZeroDivisionError, lambda: 1 / 0)
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: Use `pytest.raises()` as a context-manager
+   |
+45 |     # snapshot: pytest-legacy-callable-form
+   -     pytest.raises(ZeroDivisionError, lambda: 1 / 0)
+46 +     with pytest.raises(ZeroDivisionError):
+47 +         (lambda: 1 / 0)()
+   |
+note: This is an unsafe fix and may change runtime behavior
+```
+
+<!-- fmt:on -->
+
+## Callable form of pytest.warns
+
+```toml
+target-version = "py315"
+lint.select = ["RUF061"]
+```
+
+<!-- fmt:off -->
+
+The context-manager form of `pytest.warns` is accepted.
+
+```py
+import warnings
+import pytest
+
+
+def raise_user_warning(s):
+    warnings.warn(s, UserWarning)
+    return s
+
+
+def test_ok():
+    with pytest.warns(UserWarning):
+        raise_user_warning("")
+```
+
+A directly supplied warning-producing callable is moved into the context manager.
+
+```py
+
+
+def test_error_trivial():
+    # snapshot: pytest-legacy-callable-form
+    pytest.warns(UserWarning, raise_user_warning, "warning")
+
+```
+
+```snapshot
+error[RUF061]: Use context-manager form of `pytest.warns()`
+  --> src/mdtest_snippet.py:17:5
+   |
+17 |     pytest.warns(UserWarning, raise_user_warning, "warning")
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: Use `pytest.warns()` as a context-manager
+   |
+16 |     # snapshot: pytest-legacy-callable-form
+   -     pytest.warns(UserWarning, raise_user_warning, "warning")
+17 +     with pytest.warns(UserWarning):
+18 +         raise_user_warning("warning")
+19 |
+   |
+note: This is an unsafe fix and may change runtime behavior
+```
+
+An assignment keeps the callable’s result inside the new `with` statement.
+
+```py
+
+def test_error_assign():
+    # snapshot: pytest-legacy-callable-form
+    s = pytest.warns(UserWarning, raise_user_warning, "warning")
+    print(s)
+
+```
+
+```snapshot
+error[RUF061]: Use context-manager form of `pytest.warns()`
+  --> src/mdtest_snippet.py:22:9
+   |
+22 |     s = pytest.warns(UserWarning, raise_user_warning, "warning")
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: Use `pytest.warns()` as a context-manager
+   |
+21 |     # snapshot: pytest-legacy-callable-form
+   -     s = pytest.warns(UserWarning, raise_user_warning, "warning")
+22 +     with pytest.warns(UserWarning):
+23 +         s = raise_user_warning("warning")
+24 |     print(s)
+   |
+note: This is an unsafe fix and may change runtime behavior
+```
+
+A supplied lambda is called inside the context manager too.
+
+```py
+
+def test_error_lambda():
+    # snapshot: pytest-legacy-callable-form
+    pytest.warns(UserWarning, lambda: warnings.warn("", UserWarning))
+
+```
+
+```snapshot
+error[RUF061]: Use context-manager form of `pytest.warns()`
+  --> src/mdtest_snippet.py:28:5
+   |
+28 |     pytest.warns(UserWarning, lambda: warnings.warn("", UserWarning))
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: Use `pytest.warns()` as a context-manager
+   |
+27 |     # snapshot: pytest-legacy-callable-form
+   -     pytest.warns(UserWarning, lambda: warnings.warn("", UserWarning))
+28 +     with pytest.warns(UserWarning):
+29 +         (lambda: warnings.warn("", UserWarning))()
+   |
+note: This is an unsafe fix and may change runtime behavior
+```
+
+<!-- fmt:on -->
+
+## Callable form of pytest.deprecated_call
+
+```toml
+target-version = "py315"
+lint.select = ["RUF061"]
+```
+
+<!-- fmt:off -->
+
+The context-manager form of `pytest.deprecated_call` is accepted.
+
+```py
+import warnings
+import pytest
+
+
+def raise_deprecation_warning(s):
+    warnings.warn(s, DeprecationWarning)
+    return s
+
+
+def test_ok():
+    with pytest.deprecated_call():
+        raise_deprecation_warning("")
+```
+
+A directly supplied deprecated callable is moved into the context manager.
+
+```py
+
+
+def test_error_trivial():
+    # snapshot: pytest-legacy-callable-form
+    pytest.deprecated_call(raise_deprecation_warning, "deprecated")
+
+```
+
+```snapshot
+error[RUF061]: Use context-manager form of `pytest.deprecated_call()`
+  --> src/mdtest_snippet.py:17:5
+   |
+17 |     pytest.deprecated_call(raise_deprecation_warning, "deprecated")
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: Use `pytest.deprecated_call()` as a context-manager
+   |
+16 |     # snapshot: pytest-legacy-callable-form
+   -     pytest.deprecated_call(raise_deprecation_warning, "deprecated")
+17 +     with pytest.deprecated_call():
+18 +         raise_deprecation_warning("deprecated")
+19 |
+   |
+note: This is an unsafe fix and may change runtime behavior
+```
+
+An assigned result remains available after the rewritten call.
+
+```py
+
+def test_error_assign():
+    # snapshot: pytest-legacy-callable-form
+    s = pytest.deprecated_call(raise_deprecation_warning, "deprecated")
+    print(s)
+
+```
+
+```snapshot
+error[RUF061]: Use context-manager form of `pytest.deprecated_call()`
+  --> src/mdtest_snippet.py:22:9
+   |
+22 |     s = pytest.deprecated_call(raise_deprecation_warning, "deprecated")
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: Use `pytest.deprecated_call()` as a context-manager
+   |
+21 |     # snapshot: pytest-legacy-callable-form
+   -     s = pytest.deprecated_call(raise_deprecation_warning, "deprecated")
+22 +     with pytest.deprecated_call():
+23 +         s = raise_deprecation_warning("deprecated")
+24 |     print(s)
+   |
+note: This is an unsafe fix and may change runtime behavior
+```
+
+The same rewrite handles a lambda that emits a deprecation warning.
+
+```py
+
+def test_error_lambda():
+    # snapshot: pytest-legacy-callable-form
+    pytest.deprecated_call(lambda: warnings.warn("", DeprecationWarning))
+
+```
+
+```snapshot
+error[RUF061]: Use context-manager form of `pytest.deprecated_call()`
+  --> src/mdtest_snippet.py:28:5
+   |
+28 |     pytest.deprecated_call(lambda: warnings.warn("", DeprecationWarning))
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: Use `pytest.deprecated_call()` as a context-manager
+   |
+27 |     # snapshot: pytest-legacy-callable-form
+   -     pytest.deprecated_call(lambda: warnings.warn("", DeprecationWarning))
+28 +     with pytest.deprecated_call():
+29 +         (lambda: warnings.warn("", DeprecationWarning))()
+   |
+note: This is an unsafe fix and may change runtime behavior
+```
+
+<!-- fmt:on -->
