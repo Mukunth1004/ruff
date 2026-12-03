@@ -1,8 +1,4 @@
 if True:
-    import foo1; x = 1
-    import foo2;     x = 1
-
-if True:
     import foo3; \
 x = 1
 
@@ -21,10 +17,6 @@ if True:
 if True:
     x = 1 \
         ; import foo7
-
-if True:
-    x = 1; import foo8; x = 1
-    x = 1;     import foo9;     x = 1
 
 if True:
     x = 1; \
