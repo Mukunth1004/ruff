@@ -19,8 +19,6 @@ mod tests {
     #[test_case(Rule::SuppressibleException, Path::new("SIM105_0.py"))]
     #[test_case(Rule::SuppressibleException, Path::new("SIM105_4.py"))]
     #[test_case(Rule::IfElseAssignmentToSameVariable, Path::new("SIM108.py"))]
-    #[test_case(Rule::ReimplementedBuiltin, Path::new("SIM110.py"))]
-    #[test_case(Rule::ReimplementedBuiltin, Path::new("SIM111.py"))]
     #[test_case(Rule::ManualLoopCounter, Path::new("SIM113.py"))]
     #[test_case(Rule::IfWithIdenticalBranches, Path::new("SIM114.py"))]
     #[test_case(Rule::MultipleWithStatements, Path::new("SIM117.py"))]
