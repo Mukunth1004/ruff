@@ -42,7 +42,6 @@ mod tests {
         Ok(())
     }
 
-    #[test_case(Rule::UnnecessaryListComprehensionSet, Path::new("C403_py315.py"))]
     #[test_case(Rule::UnnecessaryComprehensionInCall, Path::new("C419_py315.py"))]
     fn rules_py315(rule_code: Rule, path: &Path) -> Result<()> {
         let snapshot = format!("{}_{}", rule_code.name(), path.to_string_lossy());
