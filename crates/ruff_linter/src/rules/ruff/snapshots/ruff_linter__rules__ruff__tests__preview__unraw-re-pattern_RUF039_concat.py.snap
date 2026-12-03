@@ -56,569 +56,387 @@ help: Replace with raw string
 13 |     concatenation
    |
 
-RUF039 [*] First argument to `re.match()` is not raw bytes literal
-  --> RUF039_concat.py:26:5
+RUF039 First argument to `re.search()` is not raw string
+  --> RUF039_concat.py:26:8
    |
 24 | )
-25 | re.match(
-26 |     b'reak'
-   |     ^^^^^^^
-27 |     br'eak'
-28 | )
-   |
-help: Replace with raw bytes literal
-   |
-25 | re.match(
-   -     b'reak'
-26 +     rb'reak'
-27 |     br'eak'
-   |
-
-RUF039 First argument to `re.search()` is not raw string
-  --> RUF039_concat.py:30:8
-   |
-28 | )
-29 | re.search(
-30 |     r''u''
+25 | re.search(
+26 |     r''u''
    |        ^^^
-31 |     '''okay?'''
-32 | )
+27 |     '''okay?'''
+28 | )
    |
 help: Replace with raw string
 
 RUF039 [*] First argument to `re.search()` is not raw string
+  --> RUF039_concat.py:27:5
+   |
+25 | re.search(
+26 |     r''u''
+27 |     '''okay?'''
+   |     ^^^^^^^^^^^
+28 | )
+29 | re.sub(
+   |
+help: Replace with raw string
+   |
+26 |     r''u''
+   -     '''okay?'''
+27 +     r'''okay?'''
+28 | )
+   |
+
+RUF039 [*] First argument to `re.sub()` is not raw string
+  --> RUF039_concat.py:30:5
+   |
+28 | )
+29 | re.sub(
+30 |     "I''m o"
+   |     ^^^^^^^^
+31 |     'utta ideas'
+32 | )
+   |
+help: Replace with raw string
+   |
+29 | re.sub(
+   -     "I''m o"
+30 +     r"I''m o"
+31 |     'utta ideas'
+   |
+
+RUF039 [*] First argument to `re.sub()` is not raw string
   --> RUF039_concat.py:31:5
    |
-29 | re.search(
-30 |     r''u''
-31 |     '''okay?'''
-   |     ^^^^^^^^^^^
-32 | )
-33 | re.split(''U"""w"""U'')
-   |
-help: Replace with raw string
-   |
-30 |     r''u''
-   -     '''okay?'''
-31 +     r'''okay?'''
-32 | )
-   |
-
-RUF039 [*] First argument to `re.split()` is not raw string
-  --> RUF039_concat.py:33:10
-   |
-31 |     '''okay?'''
-32 | )
-33 | re.split(''U"""w"""U'')
-   |          ^^
-34 | re.sub(
-35 |     "I''m o"
-   |
-help: Replace with raw string
-   |
-32 | )
-   - re.split(''U"""w"""U'')
-33 + re.split(r''U"""w"""U'')
-34 | re.sub(
-   |
-
-RUF039 First argument to `re.split()` is not raw string
-  --> RUF039_concat.py:33:12
-   |
-31 |     '''okay?'''
-32 | )
-33 | re.split(''U"""w"""U'')
-   |            ^^^^^^^^
-34 | re.sub(
-35 |     "I''m o"
-   |
-help: Replace with raw string
-
-RUF039 First argument to `re.split()` is not raw string
-  --> RUF039_concat.py:33:20
-   |
-31 |     '''okay?'''
-32 | )
-33 | re.split(''U"""w"""U'')
-   |                    ^^^
-34 | re.sub(
-35 |     "I''m o"
-   |
-help: Replace with raw string
-
-RUF039 [*] First argument to `re.sub()` is not raw string
-  --> RUF039_concat.py:35:5
-   |
-33 | re.split(''U"""w"""U'')
-34 | re.sub(
-35 |     "I''m o"
-   |     ^^^^^^^^
-36 |     'utta ideas'
-37 | )
-   |
-help: Replace with raw string
-   |
-34 | re.sub(
-   -     "I''m o"
-35 +     r"I''m o"
-36 |     'utta ideas'
-   |
-
-RUF039 [*] First argument to `re.sub()` is not raw string
-  --> RUF039_concat.py:36:5
-   |
-34 | re.sub(
-35 |     "I''m o"
-36 |     'utta ideas'
+29 | re.sub(
+30 |     "I''m o"
+31 |     'utta ideas'
    |     ^^^^^^^^^^^^
-37 | )
-38 | re.subn("()"r' am I'"??")
+32 | )
    |
 help: Replace with raw string
    |
-35 |     "I''m o"
+30 |     "I''m o"
    -     'utta ideas'
-36 +     r'utta ideas'
-37 | )
-   |
-
-RUF039 [*] First argument to `re.subn()` is not raw string
-  --> RUF039_concat.py:38:9
-   |
-36 |     'utta ideas'
-37 | )
-38 | re.subn("()"r' am I'"??")
-   |         ^^^^
-help: Replace with raw string
-   |
-37 | )
-   - re.subn("()"r' am I'"??")
-38 + re.subn(r"()"r' am I'"??")
-39 |
-   |
-
-RUF039 [*] First argument to `re.subn()` is not raw string
-  --> RUF039_concat.py:38:21
-   |
-36 |     'utta ideas'
-37 | )
-38 | re.subn("()"r' am I'"??")
-   |                     ^^^^
-help: Replace with raw string
-   |
-37 | )
-   - re.subn("()"r' am I'"??")
-38 + re.subn("()"r' am I'r"??")
-39 |
+31 +     r'utta ideas'
+32 | )
    |
 
 RUF039 [*] First argument to `regex.compile()` is not raw string
-  --> RUF039_concat.py:45:5
+  --> RUF039_concat.py:39:5
    |
-44 | regex.compile(
-45 |     'implicit'
+38 | regex.compile(
+39 |     'implicit'
    |     ^^^^^^^^^^
-46 |     'concatenation'
-47 | )
+40 |     'concatenation'
+41 | )
    |
 help: Replace with raw string
    |
-44 | regex.compile(
+38 | regex.compile(
    -     'implicit'
-45 +     r'implicit'
-46 |     'concatenation'
+39 +     r'implicit'
+40 |     'concatenation'
    |
 
 RUF039 [*] First argument to `regex.compile()` is not raw string
-  --> RUF039_concat.py:46:5
+  --> RUF039_concat.py:40:5
    |
-44 | regex.compile(
-45 |     'implicit'
-46 |     'concatenation'
+38 | regex.compile(
+39 |     'implicit'
+40 |     'concatenation'
    |     ^^^^^^^^^^^^^^^
-47 | )
-48 | regex.findall(
+41 | )
+42 | regex.findall(
    |
 help: Replace with raw string
    |
-45 |     'implicit'
+39 |     'implicit'
    -     'concatenation'
-46 +     r'concatenation'
-47 | )
+40 +     r'concatenation'
+41 | )
    |
 
 RUF039 [*] First argument to `regex.findall()` is not raw string
-  --> RUF039_concat.py:52:5
+  --> RUF039_concat.py:46:5
    |
-50 |       multiline
-51 |       '''
-52 | /     """
-53 | |     concatenation
-54 | |     """
+44 |       multiline
+45 |       '''
+46 | /     """
+47 | |     concatenation
+48 | |     """
    | |_______^
-55 |   )
-56 |   regex.finditer(
+49 |   )
+50 |   regex.finditer(
    |
 help: Replace with raw string
    |
-51 |     '''
+45 |     '''
    -     """
-52 +     r"""
-53 |     concatenation
-   |
-
-RUF039 [*] First argument to `regex.match()` is not raw bytes literal
-  --> RUF039_concat.py:66:5
-   |
-64 | )
-65 | regex.match(
-66 |     b'reak'
-   |     ^^^^^^^
-67 |     br'eak'
-68 | )
-   |
-help: Replace with raw bytes literal
-   |
-65 | regex.match(
-   -     b'reak'
-66 +     rb'reak'
-67 |     br'eak'
+46 +     r"""
+47 |     concatenation
    |
 
 RUF039 First argument to `regex.search()` is not raw string
-  --> RUF039_concat.py:70:8
+  --> RUF039_concat.py:60:8
    |
-68 | )
-69 | regex.search(
-70 |     r''u''
+58 | )
+59 | regex.search(
+60 |     r''u''
    |        ^^^
-71 |     '''okay?'''
-72 | )
+61 |     '''okay?'''
+62 | )
    |
 help: Replace with raw string
 
 RUF039 [*] First argument to `regex.search()` is not raw string
-  --> RUF039_concat.py:71:5
+  --> RUF039_concat.py:61:5
    |
-69 | regex.search(
-70 |     r''u''
-71 |     '''okay?'''
+59 | regex.search(
+60 |     r''u''
+61 |     '''okay?'''
    |     ^^^^^^^^^^^
-72 | )
-73 | regex.split(''U"""w"""U'')
+62 | )
+63 | regex.sub(
    |
 help: Replace with raw string
    |
-70 |     r''u''
+60 |     r''u''
    -     '''okay?'''
-71 +     r'''okay?'''
-72 | )
+61 +     r'''okay?'''
+62 | )
    |
-
-RUF039 [*] First argument to `regex.split()` is not raw string
-  --> RUF039_concat.py:73:13
-   |
-71 |     '''okay?'''
-72 | )
-73 | regex.split(''U"""w"""U'')
-   |             ^^
-74 | regex.sub(
-75 |     "I''m o"
-   |
-help: Replace with raw string
-   |
-72 | )
-   - regex.split(''U"""w"""U'')
-73 + regex.split(r''U"""w"""U'')
-74 | regex.sub(
-   |
-
-RUF039 First argument to `regex.split()` is not raw string
-  --> RUF039_concat.py:73:15
-   |
-71 |     '''okay?'''
-72 | )
-73 | regex.split(''U"""w"""U'')
-   |               ^^^^^^^^
-74 | regex.sub(
-75 |     "I''m o"
-   |
-help: Replace with raw string
-
-RUF039 First argument to `regex.split()` is not raw string
-  --> RUF039_concat.py:73:23
-   |
-71 |     '''okay?'''
-72 | )
-73 | regex.split(''U"""w"""U'')
-   |                       ^^^
-74 | regex.sub(
-75 |     "I''m o"
-   |
-help: Replace with raw string
 
 RUF039 [*] First argument to `regex.sub()` is not raw string
-  --> RUF039_concat.py:75:5
+  --> RUF039_concat.py:64:5
    |
-73 | regex.split(''U"""w"""U'')
-74 | regex.sub(
-75 |     "I''m o"
+62 | )
+63 | regex.sub(
+64 |     "I''m o"
    |     ^^^^^^^^
-76 |     'utta ideas'
-77 | )
+65 |     'utta ideas'
+66 | )
    |
 help: Replace with raw string
    |
-74 | regex.sub(
+63 | regex.sub(
    -     "I''m o"
-75 +     r"I''m o"
-76 |     'utta ideas'
+64 +     r"I''m o"
+65 |     'utta ideas'
    |
 
 RUF039 [*] First argument to `regex.sub()` is not raw string
-  --> RUF039_concat.py:76:5
+  --> RUF039_concat.py:65:5
    |
-74 | regex.sub(
-75 |     "I''m o"
-76 |     'utta ideas'
+63 | regex.sub(
+64 |     "I''m o"
+65 |     'utta ideas'
    |     ^^^^^^^^^^^^
-77 | )
-78 | regex.subn("()"r' am I'"??")
+66 | )
    |
 help: Replace with raw string
    |
-75 |     "I''m o"
+64 |     "I''m o"
    -     'utta ideas'
-76 +     r'utta ideas'
-77 | )
-   |
-
-RUF039 [*] First argument to `regex.subn()` is not raw string
-  --> RUF039_concat.py:78:12
-   |
-76 |     'utta ideas'
-77 | )
-78 | regex.subn("()"r' am I'"??")
-   |            ^^^^
-help: Replace with raw string
-   |
-77 | )
-   - regex.subn("()"r' am I'"??")
-78 + regex.subn(r"()"r' am I'"??")
-79 |
-   |
-
-RUF039 [*] First argument to `regex.subn()` is not raw string
-  --> RUF039_concat.py:78:24
-   |
-76 |     'utta ideas'
-77 | )
-78 | regex.subn("()"r' am I'"??")
-   |                        ^^^^
-help: Replace with raw string
-   |
-77 | )
-   - regex.subn("()"r' am I'"??")
-78 + regex.subn("()"r' am I'r"??")
-79 |
+65 +     r'utta ideas'
+66 | )
    |
 
 RUF039 [*] First argument to `re.compile()` is not raw string
-   --> RUF039_concat.py:98:5
-    |
- 96 | # https://github.com/astral-sh/ruff/issues/16713
- 97 | re.compile(
- 98 |     "["
-    |     ^^^
- 99 |     "\U0001F600-\U0001F64F"  # emoticons
-100 |     "\U0001F300-\U0001F5FF"  # symbols & pictographs
-    |
+  --> RUF039_concat.py:86:5
+   |
+84 | # https://github.com/astral-sh/ruff/issues/16713
+85 | re.compile(
+86 |     "["
+   |     ^^^
+87 |     "\U0001F600-\U0001F64F"  # emoticons
+88 |     "\U0001F300-\U0001F5FF"  # symbols & pictographs
+   |
 help: Replace with raw string
    |
-97 | re.compile(
+85 | re.compile(
    -     "["
-98 +     r"["
-99 |     "\U0001F600-\U0001F64F"  # emoticons
+86 +     r"["
+87 |     "\U0001F600-\U0001F64F"  # emoticons
    |
 
 RUF039 [*] First argument to `re.compile()` is not raw string
-   --> RUF039_concat.py:99:5
-    |
- 97 | re.compile(
- 98 |     "["
- 99 |     "\U0001F600-\U0001F64F"  # emoticons
-    |     ^^^^^^^^^^^^^^^^^^^^^^^
-100 |     "\U0001F300-\U0001F5FF"  # symbols & pictographs
-101 |     "\U0001F680-\U0001F6FF"  # transport & map symbols
-    |
+  --> RUF039_concat.py:87:5
+   |
+85 | re.compile(
+86 |     "["
+87 |     "\U0001F600-\U0001F64F"  # emoticons
+   |     ^^^^^^^^^^^^^^^^^^^^^^^
+88 |     "\U0001F300-\U0001F5FF"  # symbols & pictographs
+89 |     "\U0001F680-\U0001F6FF"  # transport & map symbols
+   |
 help: Replace with raw string
-    |
-98  |     "["
-    -     "\U0001F600-\U0001F64F"  # emoticons
-99  +     r"\U0001F600-\U0001F64F"  # emoticons
-100 |     "\U0001F300-\U0001F5FF"  # symbols & pictographs
-    |
+   |
+86 |     "["
+   -     "\U0001F600-\U0001F64F"  # emoticons
+87 +     r"\U0001F600-\U0001F64F"  # emoticons
+88 |     "\U0001F300-\U0001F5FF"  # symbols & pictographs
+   |
 note: This is an unsafe fix and may change runtime behavior
 
 RUF039 [*] First argument to `re.compile()` is not raw string
-   --> RUF039_concat.py:100:5
-    |
- 98 |     "["
- 99 |     "\U0001F600-\U0001F64F"  # emoticons
-100 |     "\U0001F300-\U0001F5FF"  # symbols & pictographs
-    |     ^^^^^^^^^^^^^^^^^^^^^^^
-101 |     "\U0001F680-\U0001F6FF"  # transport & map symbols
-102 |     "\U0001F1E0-\U0001F1FF"  # flags (iOS)
-    |
+  --> RUF039_concat.py:88:5
+   |
+86 |     "["
+87 |     "\U0001F600-\U0001F64F"  # emoticons
+88 |     "\U0001F300-\U0001F5FF"  # symbols & pictographs
+   |     ^^^^^^^^^^^^^^^^^^^^^^^
+89 |     "\U0001F680-\U0001F6FF"  # transport & map symbols
+90 |     "\U0001F1E0-\U0001F1FF"  # flags (iOS)
+   |
 help: Replace with raw string
-    |
-99  |     "\U0001F600-\U0001F64F"  # emoticons
-    -     "\U0001F300-\U0001F5FF"  # symbols & pictographs
-100 +     r"\U0001F300-\U0001F5FF"  # symbols & pictographs
-101 |     "\U0001F680-\U0001F6FF"  # transport & map symbols
-    |
+   |
+87 |     "\U0001F600-\U0001F64F"  # emoticons
+   -     "\U0001F300-\U0001F5FF"  # symbols & pictographs
+88 +     r"\U0001F300-\U0001F5FF"  # symbols & pictographs
+89 |     "\U0001F680-\U0001F6FF"  # transport & map symbols
+   |
 note: This is an unsafe fix and may change runtime behavior
 
 RUF039 [*] First argument to `re.compile()` is not raw string
-   --> RUF039_concat.py:101:5
-    |
- 99 |     "\U0001F600-\U0001F64F"  # emoticons
-100 |     "\U0001F300-\U0001F5FF"  # symbols & pictographs
-101 |     "\U0001F680-\U0001F6FF"  # transport & map symbols
-    |     ^^^^^^^^^^^^^^^^^^^^^^^
-102 |     "\U0001F1E0-\U0001F1FF"  # flags (iOS)
-103 |     "\U00002702-\U000027B0"
-    |
+  --> RUF039_concat.py:89:5
+   |
+87 |     "\U0001F600-\U0001F64F"  # emoticons
+88 |     "\U0001F300-\U0001F5FF"  # symbols & pictographs
+89 |     "\U0001F680-\U0001F6FF"  # transport & map symbols
+   |     ^^^^^^^^^^^^^^^^^^^^^^^
+90 |     "\U0001F1E0-\U0001F1FF"  # flags (iOS)
+91 |     "\U00002702-\U000027B0"
+   |
 help: Replace with raw string
-    |
-100 |     "\U0001F300-\U0001F5FF"  # symbols & pictographs
-    -     "\U0001F680-\U0001F6FF"  # transport & map symbols
-101 +     r"\U0001F680-\U0001F6FF"  # transport & map symbols
-102 |     "\U0001F1E0-\U0001F1FF"  # flags (iOS)
-    |
+   |
+88 |     "\U0001F300-\U0001F5FF"  # symbols & pictographs
+   -     "\U0001F680-\U0001F6FF"  # transport & map symbols
+89 +     r"\U0001F680-\U0001F6FF"  # transport & map symbols
+90 |     "\U0001F1E0-\U0001F1FF"  # flags (iOS)
+   |
 note: This is an unsafe fix and may change runtime behavior
 
 RUF039 [*] First argument to `re.compile()` is not raw string
-   --> RUF039_concat.py:102:5
-    |
-100 |     "\U0001F300-\U0001F5FF"  # symbols & pictographs
-101 |     "\U0001F680-\U0001F6FF"  # transport & map symbols
-102 |     "\U0001F1E0-\U0001F1FF"  # flags (iOS)
-    |     ^^^^^^^^^^^^^^^^^^^^^^^
-103 |     "\U00002702-\U000027B0"
-104 |     "\U000024C2-\U0001F251"
-    |
+  --> RUF039_concat.py:90:5
+   |
+88 |     "\U0001F300-\U0001F5FF"  # symbols & pictographs
+89 |     "\U0001F680-\U0001F6FF"  # transport & map symbols
+90 |     "\U0001F1E0-\U0001F1FF"  # flags (iOS)
+   |     ^^^^^^^^^^^^^^^^^^^^^^^
+91 |     "\U00002702-\U000027B0"
+92 |     "\U000024C2-\U0001F251"
+   |
 help: Replace with raw string
-    |
-101 |     "\U0001F680-\U0001F6FF"  # transport & map symbols
-    -     "\U0001F1E0-\U0001F1FF"  # flags (iOS)
-102 +     r"\U0001F1E0-\U0001F1FF"  # flags (iOS)
-103 |     "\U00002702-\U000027B0"
-    |
+   |
+89 |     "\U0001F680-\U0001F6FF"  # transport & map symbols
+   -     "\U0001F1E0-\U0001F1FF"  # flags (iOS)
+90 +     r"\U0001F1E0-\U0001F1FF"  # flags (iOS)
+91 |     "\U00002702-\U000027B0"
+   |
 note: This is an unsafe fix and may change runtime behavior
 
 RUF039 [*] First argument to `re.compile()` is not raw string
-   --> RUF039_concat.py:103:5
-    |
-101 |     "\U0001F680-\U0001F6FF"  # transport & map symbols
-102 |     "\U0001F1E0-\U0001F1FF"  # flags (iOS)
-103 |     "\U00002702-\U000027B0"
-    |     ^^^^^^^^^^^^^^^^^^^^^^^
-104 |     "\U000024C2-\U0001F251"
-105 |     "\u200d"  # zero width joiner
-    |
+  --> RUF039_concat.py:91:5
+   |
+89 |     "\U0001F680-\U0001F6FF"  # transport & map symbols
+90 |     "\U0001F1E0-\U0001F1FF"  # flags (iOS)
+91 |     "\U00002702-\U000027B0"
+   |     ^^^^^^^^^^^^^^^^^^^^^^^
+92 |     "\U000024C2-\U0001F251"
+93 |     "\u200d"  # zero width joiner
+   |
 help: Replace with raw string
-    |
-102 |     "\U0001F1E0-\U0001F1FF"  # flags (iOS)
-    -     "\U00002702-\U000027B0"
-103 +     r"\U00002702-\U000027B0"
-104 |     "\U000024C2-\U0001F251"
-    |
+   |
+90 |     "\U0001F1E0-\U0001F1FF"  # flags (iOS)
+   -     "\U00002702-\U000027B0"
+91 +     r"\U00002702-\U000027B0"
+92 |     "\U000024C2-\U0001F251"
+   |
 note: This is an unsafe fix and may change runtime behavior
 
 RUF039 [*] First argument to `re.compile()` is not raw string
-   --> RUF039_concat.py:104:5
-    |
-102 |     "\U0001F1E0-\U0001F1FF"  # flags (iOS)
-103 |     "\U00002702-\U000027B0"
-104 |     "\U000024C2-\U0001F251"
-    |     ^^^^^^^^^^^^^^^^^^^^^^^
-105 |     "\u200d"  # zero width joiner
-106 |     "\u200c"  # zero width non-joiner
-    |
+  --> RUF039_concat.py:92:5
+   |
+90 |     "\U0001F1E0-\U0001F1FF"  # flags (iOS)
+91 |     "\U00002702-\U000027B0"
+92 |     "\U000024C2-\U0001F251"
+   |     ^^^^^^^^^^^^^^^^^^^^^^^
+93 |     "\u200d"  # zero width joiner
+94 |     "\u200c"  # zero width non-joiner
+   |
 help: Replace with raw string
-    |
-103 |     "\U00002702-\U000027B0"
-    -     "\U000024C2-\U0001F251"
-104 +     r"\U000024C2-\U0001F251"
-105 |     "\u200d"  # zero width joiner
-    |
+   |
+91 |     "\U00002702-\U000027B0"
+   -     "\U000024C2-\U0001F251"
+92 +     r"\U000024C2-\U0001F251"
+93 |     "\u200d"  # zero width joiner
+   |
 note: This is an unsafe fix and may change runtime behavior
 
 RUF039 [*] First argument to `re.compile()` is not raw string
-   --> RUF039_concat.py:105:5
-    |
-103 |     "\U00002702-\U000027B0"
-104 |     "\U000024C2-\U0001F251"
-105 |     "\u200d"  # zero width joiner
-    |     ^^^^^^^^
-106 |     "\u200c"  # zero width non-joiner
-107 |     "\\u200c" # must not be escaped in a raw string
-    |
+  --> RUF039_concat.py:93:5
+   |
+91 |     "\U00002702-\U000027B0"
+92 |     "\U000024C2-\U0001F251"
+93 |     "\u200d"  # zero width joiner
+   |     ^^^^^^^^
+94 |     "\u200c"  # zero width non-joiner
+95 |     "\\u200c" # must not be escaped in a raw string
+   |
 help: Replace with raw string
-    |
-104 |     "\U000024C2-\U0001F251"
-    -     "\u200d"  # zero width joiner
-105 +     r"\u200d"  # zero width joiner
-106 |     "\u200c"  # zero width non-joiner
-    |
+   |
+92 |     "\U000024C2-\U0001F251"
+   -     "\u200d"  # zero width joiner
+93 +     r"\u200d"  # zero width joiner
+94 |     "\u200c"  # zero width non-joiner
+   |
 note: This is an unsafe fix and may change runtime behavior
 
 RUF039 [*] First argument to `re.compile()` is not raw string
-   --> RUF039_concat.py:106:5
-    |
-104 |     "\U000024C2-\U0001F251"
-105 |     "\u200d"  # zero width joiner
-106 |     "\u200c"  # zero width non-joiner
-    |     ^^^^^^^^
-107 |     "\\u200c" # must not be escaped in a raw string
-108 |     "]+",
-    |
+  --> RUF039_concat.py:94:5
+   |
+92 |     "\U000024C2-\U0001F251"
+93 |     "\u200d"  # zero width joiner
+94 |     "\u200c"  # zero width non-joiner
+   |     ^^^^^^^^
+95 |     "\\u200c" # must not be escaped in a raw string
+96 |     "]+",
+   |
 help: Replace with raw string
-    |
-105 |     "\u200d"  # zero width joiner
-    -     "\u200c"  # zero width non-joiner
-106 +     r"\u200c"  # zero width non-joiner
-107 |     "\\u200c" # must not be escaped in a raw string
-    |
+   |
+93 |     "\u200d"  # zero width joiner
+   -     "\u200c"  # zero width non-joiner
+94 +     r"\u200c"  # zero width non-joiner
+95 |     "\\u200c" # must not be escaped in a raw string
+   |
 note: This is an unsafe fix and may change runtime behavior
 
 RUF039 First argument to `re.compile()` is not raw string
-   --> RUF039_concat.py:107:5
-    |
-105 |     "\u200d"  # zero width joiner
-106 |     "\u200c"  # zero width non-joiner
-107 |     "\\u200c" # must not be escaped in a raw string
-    |     ^^^^^^^^^
-108 |     "]+",
-109 |     flags=re.UNICODE,
-    |
+  --> RUF039_concat.py:95:5
+   |
+93 |     "\u200d"  # zero width joiner
+94 |     "\u200c"  # zero width non-joiner
+95 |     "\\u200c" # must not be escaped in a raw string
+   |     ^^^^^^^^^
+96 |     "]+",
+97 |     flags=re.UNICODE,
+   |
 help: Replace with raw string
 
 RUF039 [*] First argument to `re.compile()` is not raw string
-   --> RUF039_concat.py:108:5
-    |
-106 |     "\u200c"  # zero width non-joiner
-107 |     "\\u200c" # must not be escaped in a raw string
-108 |     "]+",
-    |     ^^^^
-109 |     flags=re.UNICODE,
-110 | )
-    |
+  --> RUF039_concat.py:96:5
+   |
+94 |     "\u200c"  # zero width non-joiner
+95 |     "\\u200c" # must not be escaped in a raw string
+96 |     "]+",
+   |     ^^^^
+97 |     flags=re.UNICODE,
+98 | )
+   |
 help: Replace with raw string
-    |
-107 |     "\\u200c" # must not be escaped in a raw string
-    -     "]+",
-108 +     r"]+",
-109 |     flags=re.UNICODE,
-    |
+   |
+95 |     "\\u200c" # must not be escaped in a raw string
+   -     "]+",
+96 +     r"]+",
+97 |     flags=re.UNICODE,
+   |

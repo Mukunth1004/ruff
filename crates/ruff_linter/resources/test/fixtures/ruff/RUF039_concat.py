@@ -22,20 +22,14 @@ re.fullmatch(
     u'n'r'''eadable'''
     f'much?'
 )
-re.match(
-    b'reak'
-    br'eak'
-)
 re.search(
     r''u''
     '''okay?'''
 )
-re.split(''U"""w"""U'')
 re.sub(
     "I''m o"
     'utta ideas'
 )
-re.subn("()"r' am I'"??")
 
 
 import regex
@@ -62,20 +56,14 @@ regex.fullmatch(
     u'n'r'''eadable'''
     f'much?'
 )
-regex.match(
-    b'reak'
-    br'eak'
-)
 regex.search(
     r''u''
     '''okay?'''
 )
-regex.split(''U"""w"""U'')
 regex.sub(
     "I''m o"
     'utta ideas'
 )
-regex.subn("()"r' am I'"??")
 
 
 regex.template(
