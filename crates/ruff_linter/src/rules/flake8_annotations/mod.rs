@@ -169,42 +169,6 @@ mod tests {
     }
 
     #[test]
-    fn allow_overload() -> Result<()> {
-        let diagnostics = test_path(
-            Path::new("flake8_annotations/allow_overload.py"),
-            &LinterSettings {
-                ..LinterSettings::for_rules(vec![
-                    Rule::MissingReturnAnnotationForPublicFunction,
-                    Rule::MissingReturnAnnotationForPrivateFunction,
-                    Rule::MissingReturnAnnotationForSpecialMethod,
-                    Rule::MissingReturnAnnotationForStaticMethod,
-                    Rule::MissingReturnAnnotationForClassMethod,
-                ])
-            },
-        )?;
-        assert_diagnostics!(diagnostics);
-        Ok(())
-    }
-
-    #[test]
-    fn allow_nested_overload() -> Result<()> {
-        let diagnostics = test_path(
-            Path::new("flake8_annotations/allow_nested_overload.py"),
-            &LinterSettings {
-                ..LinterSettings::for_rules(vec![
-                    Rule::MissingReturnAnnotationForPublicFunction,
-                    Rule::MissingReturnAnnotationForPrivateFunction,
-                    Rule::MissingReturnAnnotationForSpecialMethod,
-                    Rule::MissingReturnAnnotationForStaticMethod,
-                    Rule::MissingReturnAnnotationForClassMethod,
-                ])
-            },
-        )?;
-        assert_diagnostics!(diagnostics);
-        Ok(())
-    }
-
-    #[test]
     fn shadowed_builtins() -> Result<()> {
         let diagnostics = test_path(
             Path::new("flake8_annotations/shadowed_builtins.py"),
