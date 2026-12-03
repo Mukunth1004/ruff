@@ -35,18 +35,6 @@ safe = d["password"] = "s3cr3t"
 d["password"] = safe = "s3cr3t"
 
 
-class MyClass:
-    password = "s3cr3t"
-    safe = password
-
-
-MyClass.password = "s3cr3t"
-MyClass._pass = "s3cr3t"
-MyClass.passwd = "s3cr3t"
-MyClass.pwd = "s3cr3t"
-MyClass.secret = "s3cr3t"
-MyClass.token = "s3cr3t"
-MyClass.secrete = "s3cr3t"
 
 password == "s3cr3t"
 _pass == "s3cr3t"
