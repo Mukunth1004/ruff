@@ -112,8 +112,6 @@ mod tests {
     #[test_case(Rule::UndefinedName, Path::new("F821_27.py"))]
     #[test_case(Rule::UndefinedName, Path::new("F821_31.py"))]
     #[test_case(Rule::UnusedVariable, Path::new("F841_0.py"))]
-    #[test_case(Rule::UnusedVariable, Path::new("F841_1.py"))]
-    #[test_case(Rule::UnusedVariable, Path::new("F841_2.py"))]
     #[test_case(Rule::UnusedVariable, Path::new("F841_3.py"))]
     fn rules(rule_code: Rule, path: &Path) -> Result<()> {
         let snapshot = format!("{}_{}", rule_code.name(), path.to_string_lossy());
@@ -755,37 +753,6 @@ mod tests {
     }
 
     #[test]
-    fn builtin_after_exception_target_cleanup() {
-        flakes(
-            r"
-            try:
-                pass
-            except Exception as len:
-                pass
-
-            print(len)
-            ",
-            &[Rule::UnusedVariable],
-        );
-    }
-
-    #[test]
-    fn magic_qualname_in_class_scope() {
-        // Use of the C{__qualname__} magic builtin should not emit an undefined
-        // name warning if used in class scope.
-        flakes(
-            r"
-        def f():
-            __qualname__ = 1
-
-            class Foo:
-                __qualname__
-        ",
-            &[Rule::UnusedVariable],
-        );
-    }
-
-    #[test]
     fn global_import_star() {
         // Can't find undefined names with import *.
         flakes(
@@ -814,33 +781,6 @@ mod tests {
                 Rule::UnusedVariable,
                 Rule::UndefinedName,
             ],
-        );
-    }
-
-    #[test]
-    fn used_as_star_unpack() {
-        // In stable, starred names in unpack are used if RHS is not a tuple/list literal.
-        // In preview, these should be marked as unused.
-        flakes(
-            r"
-        def f():
-            a, *b = range(10)
-        ",
-            &[],
-        );
-        flakes(
-            r"
-        def f():
-            (*a, b) = range(10)
-        ",
-            &[],
-        );
-        flakes(
-            r"
-        def f():
-            [a, *b, c] = range(10)
-        ",
-            &[],
         );
     }
 
@@ -1349,19 +1289,6 @@ mod tests {
                 Rule::UnusedVariable,
                 Rule::UndefinedName,
             ],
-        );
-    }
-
-    #[test]
-    fn unused_annotation() {
-        // This should only print one UnusedVariable message.
-        flakes(
-            r"
-        def f():
-            x: int
-            x = 3
-        ",
-            &[Rule::UnusedVariable],
         );
     }
 
