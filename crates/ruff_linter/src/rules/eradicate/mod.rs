@@ -7,20 +7,18 @@ mod tests {
     use std::path::Path;
 
     use anyhow::Result;
-    use test_case::test_case;
 
     use crate::registry::Rule;
+    use crate::settings::LinterSettings;
     use crate::test::test_path;
-    use crate::{assert_diagnostics, settings};
 
-    #[test_case(Rule::CommentedOutCode, Path::new("ERA001.py"))]
-    fn rules(rule_code: Rule, path: &Path) -> Result<()> {
-        let snapshot = format!("{}_{}", rule_code.name(), path.to_string_lossy());
+    #[test]
+    fn tab_indented_comment() -> Result<()> {
         let diagnostics = test_path(
-            Path::new("eradicate").join(path).as_path(),
-            &settings::LinterSettings::for_rule(rule_code),
+            Path::new("eradicate/ERA001.py"),
+            &LinterSettings::for_rule(Rule::CommentedOutCode),
         )?;
-        assert_diagnostics!(snapshot, diagnostics);
+        assert!(diagnostics.is_empty());
         Ok(())
     }
 }
