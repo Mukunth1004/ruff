@@ -972,15 +972,29 @@ impl GotoTarget<'_> {
         }
     }
 
-    /// Creates a `GotoTarget` from a `CoveringNode` and an offset within the node
-    pub(crate) fn from_covering_node<'a>(
+    /// Reference and call searches already know which name to resolve. Only a cursor
+    /// lookup needs tokens to distinguish operators and parentheses.
+    pub(crate) fn from_name<'a>(
+        model: &SemanticModel,
+        covering_node: &CoveringNode<'a>,
+    ) -> Option<GotoTarget<'a>> {
+        debug_assert!(matches!(
+            covering_node.node(),
+            AnyNodeRef::Identifier(_) | AnyNodeRef::ExprName(_)
+        ));
+        Self::from_covering_node(model, covering_node, covering_node.node().start(), None)
+    }
+
+    fn from_covering_node<'a>(
         model: &SemanticModel,
         covering_node: &CoveringNode<'a>,
         offset: TextSize,
-        tokens: &Tokens,
+        cursor_tokens: Option<&Tokens>,
     ) -> Option<GotoTarget<'a>> {
         tracing::trace!("Covering node is of kind {:?}", covering_node.node().kind());
 
+        let on_parenthesis =
+            || cursor_tokens.is_some_and(|tokens| parenthesis_token(tokens, offset).is_some());
         let node = covering_node.node();
         let string_annotation = match node {
             AnyNodeRef::ExprStringLiteral(string_expr) => {
@@ -1207,7 +1221,7 @@ impl GotoTarget<'_> {
                             return Some(GotoTarget::Call {
                                 call,
                                 callable: attribute_expr,
-                                on_parenthesis: parenthesis_token(tokens, offset).is_some(),
+                                on_parenthesis: on_parenthesis(),
                             });
                         }
                     }
@@ -1226,7 +1240,10 @@ impl GotoTarget<'_> {
             },
 
             AnyNodeRef::ExprBinOp(binary) => {
-                if offset >= binary.left.end() && offset < binary.right.start() {
+                if let Some(tokens) = cursor_tokens
+                    && offset >= binary.left.end()
+                    && offset < binary.right.start()
+                {
                     let between_operands =
                         tokens.in_range(TextRange::new(binary.left.end(), binary.right.start()));
                     if let Some(operator_token) = between_operands
@@ -1245,7 +1262,10 @@ impl GotoTarget<'_> {
             }
 
             AnyNodeRef::ExprUnaryOp(unary) => {
-                if offset >= unary.start() && offset < unary.operand.start() {
+                if let Some(tokens) = cursor_tokens
+                    && offset >= unary.start()
+                    && offset < unary.operand.start()
+                {
                     let before_operand =
                         tokens.in_range(TextRange::new(unary.start(), unary.operand.start()));
 
@@ -1323,7 +1343,7 @@ impl GotoTarget<'_> {
                         return Some(GotoTarget::Call {
                             call,
                             callable: name.into(),
-                            on_parenthesis: parenthesis_token(tokens, offset).is_some(),
+                            on_parenthesis: on_parenthesis(),
                         });
                     }
                 }
@@ -1430,6 +1450,29 @@ fn definitions_for_callable<'db>(
         .collect()
 }
 
+/// A call or type hierarchy item usually points at a declaration name. Resolve it
+/// directly so expanding an item in a dependency doesn't need its tokens.
+pub(crate) fn find_hierarchy_target<'a>(
+    model: &'a SemanticModel,
+    parsed: &'a ParsedModuleRef,
+    offset: TextSize,
+) -> Option<GotoTarget<'a>> {
+    let syntax = parsed.syntax();
+    if syntax.range().contains(offset) {
+        let node = covering_node(syntax.into(), TextRange::at(offset, TextSize::new(1)));
+        if matches!(node.node(), AnyNodeRef::Identifier(_))
+            && matches!(
+                node.parent(),
+                Some(AnyNodeRef::StmtFunctionDef(_) | AnyNodeRef::StmtClassDef(_))
+            )
+        {
+            return GotoTarget::from_name(model, &node);
+        }
+    }
+
+    find_goto_target(model, parsed, offset)
+}
+
 pub(crate) fn find_goto_target<'a>(
     model: &'a SemanticModel,
     parsed: &'a ParsedModuleRef,
@@ -1478,7 +1521,7 @@ pub(crate) fn find_goto_target_impl<'a>(
         })
         .ok()?;
 
-    GotoTarget::from_covering_node(model, &covering_node, offset, tokens)
+    GotoTarget::from_covering_node(model, &covering_node, offset, Some(tokens))
 }
 
 /// Helper function to resolve a module name and create a navigation target.

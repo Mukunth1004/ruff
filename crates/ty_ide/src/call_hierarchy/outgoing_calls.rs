@@ -1,11 +1,10 @@
 use std::collections::hash_map::Entry;
 
 use crate::call_hierarchy::CalleeLeaf;
-use crate::goto::find_goto_target_impl;
+use crate::goto::find_hierarchy_target;
 use crate::{CallHierarchyItem, Db};
 use ruff_db::files::File;
-use ruff_db::parsed::{module_tokens, parsed_module};
-use ruff_python_ast::token::Tokens;
+use ruff_db::parsed::parsed_module;
 use ruff_python_ast::visitor::source_order::{
     walk_arguments, walk_decorator, walk_expr, walk_parameters, walk_type_params,
 };
@@ -33,10 +32,8 @@ use ty_python_semantic::{ImportAliasResolution, SemanticModel};
 pub fn outgoing_calls(db: &dyn Db, file: ProgramFile<'_>, offset: TextSize) -> Vec<OutgoingCall> {
     let python_file = file.python_file(db);
     let module = parsed_module(db, python_file).load(db);
-    let tokens = module_tokens(db, python_file).load(db);
     let model = SemanticModel::new(db, file);
-    let Some(goto_target) = find_goto_target_impl(&model, &tokens, module.syntax().into(), offset)
-    else {
+    let Some(goto_target) = find_hierarchy_target(&model, &module, offset) else {
         return Vec::new();
     };
     let Some(definitions) = goto_target
@@ -63,7 +60,6 @@ pub fn outgoing_calls(db: &dyn Db, file: ProgramFile<'_>, offset: TextSize) -> V
         let mut finder = OutgoingCallsFinder {
             db,
             model: &model,
-            tokens: &tokens,
             by_callee: &mut groups,
             ancestors: Vec::new(),
         };
@@ -124,7 +120,6 @@ pub struct OutgoingCall {
 struct OutgoingCallsFinder<'a, 'db> {
     db: &'db dyn Db,
     model: &'a SemanticModel<'db>,
-    tokens: &'a Tokens,
     /// Calls grouped by the callee. The value is the callee item alongside with all calls to it.
     by_callee: &'a mut FxHashMap<CalleeKey, (CallHierarchyItem, Vec<TextRange>)>,
     ancestors: Vec<AnyNodeRef<'a>>,
@@ -132,9 +127,7 @@ struct OutgoingCallsFinder<'a, 'db> {
 
 impl<'a> OutgoingCallsFinder<'a, '_> {
     fn record_callee(&mut self, leaf: CalleeLeaf<'a>) {
-        let Some((goto_target, call_site_range)) =
-            leaf.resolve(self.model, self.tokens, &self.ancestors)
-        else {
+        let Some((goto_target, call_site_range)) = leaf.resolve(self.model, &self.ancestors) else {
             return;
         };
 
