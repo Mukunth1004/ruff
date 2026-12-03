@@ -158,119 +158,52 @@ help: Remove redundant backslash
    |
 
 E502 [*] Redundant backslash
-  --> E502.py:44:14
+  --> E502.py:63:11
    |
-43 | s = {
-44 |     'x': 2 + \
-   |              ^
-45 |     2
-46 | }
-   |
-help: Remove redundant backslash
-   |
-43 | s = {
-   -     'x': 2 + \
-44 +     'x': 2 + 
-45 |     2
-   |
-
-E502 [*] Redundant backslash
-  --> E502.py:55:12
-   |
-55 | x = {2 + 4 \
-   |            ^
-56 |   + 3}
-   |
-help: Remove redundant backslash
-   |
-54 |
-   - x = {2 + 4 \
-55 + x = {2 + 4 
-56 |   + 3}
-   |
-
-E502 [*] Redundant backslash
-  --> E502.py:61:9
-   |
-59 |     2 + 2  # \
-60 |     + 3  # \
-61 |     + 4 \
-   |         ^
-62 |     + 3
-63 | )
-   |
-help: Remove redundant backslash
-   |
-60 |     + 3  # \
-   -     + 4 \
-61 +     + 4 
-62 |     + 3
-   |
-
-E502 [*] Redundant backslash
-  --> E502.py:82:12
-   |
-80 |     "xyz"
-81 |
-82 | x = ("abc" \
-   |            ^
-83 |     "xyz")
-   |
-help: Remove redundant backslash
-   |
-81 |
-   - x = ("abc" \
-82 + x = ("abc" 
-83 |     "xyz")
-   |
-
-E502 [*] Redundant backslash
-  --> E502.py:86:11
-   |
-85 | x = [
-86 |     "a" + \
+62 | x = [
+63 |     "a" + \
    |           ^
-87 | f"""
-88 | b
+64 | f"""
+65 | b
    |
 help: Remove redundant backslash
    |
-85 | x = [
+62 | x = [
    -     "a" + \
-86 +     "a" + 
-87 | f"""
+63 +     "a" + 
+64 | f"""
    |
 
 E502 [*] Redundant backslash
-  --> E502.py:89:7
+  --> E502.py:66:7
    |
-87 | f"""
-88 | b
-89 | """ + \
+64 | f"""
+65 | b
+66 | """ + \
    |       ^
-90 |     "c"
-91 | ]
+67 |     "c"
+68 | ]
    |
 help: Remove redundant backslash
    |
-88 | b
+65 | b
    - """ + \
-89 + """ + 
-90 |     "c"
+66 + """ + 
+67 |     "c"
    |
 
 E502 [*] Redundant backslash
-  --> E502.py:95:14
+  --> E502.py:72:14
    |
-94 | def foo():
-95 |     x = (a + \
+71 | def foo():
+72 |     x = (a + \
    |              ^
-96 |         2)
+73 |         2)
    |
 help: Remove redundant backslash
    |
-94 | def foo():
+71 | def foo():
    -     x = (a + \
-95 +     x = (a + 
-96 |         2)
+72 +     x = (a + 
+73 |         2)
    |
