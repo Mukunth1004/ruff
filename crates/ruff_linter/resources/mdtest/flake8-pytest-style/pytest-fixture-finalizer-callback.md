@@ -1,3 +1,19 @@
+# `pytest-fixture-finalizer-callback` (`PT021`)
+
+```toml
+target-version = "py315"
+lint.select = ["PT021"]
+```
+
+## Fixture teardown callbacks
+
+Registering a teardown callback on the fixture’s `request` parameter is reported; use a yield fixture
+instead. A different request object, a helper function, and callbacks registered inside a
+nested function are not mistaken for the fixture callback.
+
+<!-- fmt:off -->
+
+```py
 import functools
 
 import pytest
@@ -42,10 +58,19 @@ def resource_factory(request):  # OK other function
 
     return create_resource
 
+```
 
+<!-- fmt:on -->
+
+The callback is reported whether the fixture returns or yields the resource.
+
+<!-- fmt:off -->
+
+```py
 @pytest.fixture()
 def my_fixture(request):  # Error return
     resource = acquire_resource()
+    # snapshot: pytest-fixture-finalizer-callback
     request.addfinalizer(resource.release)
     return resource
 
@@ -53,6 +78,19 @@ def my_fixture(request):  # Error return
 @pytest.fixture()
 def my_fixture(request):  # Error yield
     resource = acquire_resource()
+    # error: [pytest-fixture-finalizer-callback] "Use `yield` instead of `request.addfinalizer`"
     request.addfinalizer(resource.release)
     yield resource
     resource  # prevent PT022
+
+```
+
+```snapshot
+error[PT021]: Use `yield` instead of `request.addfinalizer`
+  --> src/mdtest_snippet.py:49:5
+   |
+49 |     request.addfinalizer(resource.release)
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+```
+
+<!-- fmt:on -->
