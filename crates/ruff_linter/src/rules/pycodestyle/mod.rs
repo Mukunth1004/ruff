@@ -55,7 +55,6 @@ mod tests {
     #[test_case(Rule::TrailingWhitespace, Path::new("W29.py"))]
     #[test_case(Rule::TrailingWhitespace, Path::new("W291.py"))]
     #[test_case(Rule::TrueFalseComparison, Path::new("E712.py"))]
-    #[test_case(Rule::TypeComparison, Path::new("E721.py"))]
     #[test_case(Rule::UselessSemicolon, Path::new("E70.py"))]
     #[test_case(Rule::UselessSemicolon, Path::new("E703.ipynb"))]
     #[test_case(Rule::WhitespaceAfterDecorator, Path::new("E204.py"))]
@@ -69,12 +68,10 @@ mod tests {
         Ok(())
     }
 
-    #[test]
-    fn none_comparison_shared_negatives() -> Result<()> {
-        let diagnostics = test_path(
-            Path::new("pycodestyle/E711.py"),
-            &settings::LinterSettings::for_rule(Rule::NoneComparison),
-        )?;
+    #[test_case(Rule::NoneComparison, Path::new("pycodestyle/E711.py"))]
+    #[test_case(Rule::TypeComparison, Path::new("pycodestyle/E721.py"))]
+    fn shared_negatives(rule: Rule, path: &Path) -> Result<()> {
+        let diagnostics = test_path(path, &settings::LinterSettings::for_rule(rule))?;
         assert!(diagnostics.is_empty());
         Ok(())
     }
