@@ -1,6 +1,9 @@
+use std::borrow::Cow;
+
 use anyhow::Result;
 use lsp_types::Position;
 use ruff_db::system::SystemPath;
+use ruff_python_trivia::textwrap::dedent;
 
 use crate::TestServerBuilder;
 
@@ -10,13 +13,16 @@ fn script_search_paths_resolve_imported_symbols() -> Result<()> {
     let dependency = SystemPath::new("src/dependencies/dependency.py");
 
     let script = SystemPath::new("src/script.py");
-    let script_content = r#"# /// script
-# [tool.ty.environment]
-# extra-paths = ["./dependencies"]
-# ///
+    let script_content = dedent_source(
+        r#"
+        # /// script
+        # [tool.ty.environment]
+        # extra-paths = ["./dependencies"]
+        # ///
 
-from dependency import script_only
-"#;
+        from dependency import script_only
+        "#,
+    );
 
     let ordinary = SystemPath::new("src/ordinary.py");
     let ordinary_content = "from dependency import script_only\n";
@@ -24,7 +30,7 @@ from dependency import script_only
     let mut server = TestServerBuilder::new()?
         .with_workspace(workspace_root, None)?
         .with_file(dependency, "def script_only() -> None: ...\n")?
-        .with_file(script, script_content)?
+        .with_file(script, &script_content)?
         .with_file(ordinary, ordinary_content)?
         .build()
         .wait_until_workspaces_are_initialized();
@@ -69,26 +75,30 @@ mod uv_metadata {
     use ruff_python_trivia::textwrap::dedent;
     use ty_server::{ClientOptions, DiagnosticMode};
 
+    use super::dedent_source;
     use crate::{TestServer, TestServerBuilder};
 
     #[test]
     fn synchronization_reports_progress_before_resolving_dependency_definitions() -> Result<()> {
         let workspace_root = SystemPath::new("src");
         let script = SystemPath::new("src/script.py");
-        let source = r#"# /// script
-# requires-python = '>=3.12'
-# dependencies = ['attrs==25.4.0']
-#
-# [tool.ty]
-# project-manager.script = 'uv'
-# ///
+        let source = dedent_source(
+            r#"
+            # /// script
+            # requires-python = '>=3.12'
+            # dependencies = ['attrs==25.4.0']
+            #
+            # [tool.ty]
+            # project-manager.script = 'uv'
+            # ///
 
-from attrs import define
-"#;
+            from attrs import define
+            "#,
+        );
 
         let mut server = TestServerBuilder::new()?
             .with_workspace(workspace_root, None)?
-            .with_file(script, source)?
+            .with_file(script, &source)?
             .with_real_uv()?
             .enable_work_done_progress(true)
             .build()
@@ -145,36 +155,42 @@ from attrs import define
     fn multiple_workspaces_synchronize_independently() -> Result<()> {
         let first_workspace = SystemPath::new("first");
         let first_script = SystemPath::new("first/script.py");
-        let first_source = r#"# /// script
-# requires-python = '>=3.12'
-# dependencies = ['attrs==25.4.0']
-#
-# [tool.ty]
-# project-manager.script = 'uv'
-# ///
+        let first_source = dedent_source(
+            r#"
+            # /// script
+            # requires-python = '>=3.12'
+            # dependencies = ['attrs==25.4.0']
+            #
+            # [tool.ty]
+            # project-manager.script = 'uv'
+            # ///
 
-from attrs import define
-from idna import encode
-"#;
+            from attrs import define
+            from idna import encode
+            "#,
+        );
         let second_workspace = SystemPath::new("second");
         let second_script = SystemPath::new("second/script.py");
-        let second_source = r#"# /// script
-# requires-python = '>=3.12'
-# dependencies = ['idna==3.10']
-#
-# [tool.ty]
-# project-manager.script = 'uv'
-# ///
+        let second_source = dedent_source(
+            r#"
+            # /// script
+            # requires-python = '>=3.12'
+            # dependencies = ['idna==3.10']
+            #
+            # [tool.ty]
+            # project-manager.script = 'uv'
+            # ///
 
-from idna import encode
-from attrs import define
-"#;
+            from idna import encode
+            from attrs import define
+            "#,
+        );
 
         let mut server = TestServerBuilder::new()?
             .with_workspace(first_workspace, None)?
             .with_workspace(second_workspace, None)?
-            .with_file(first_script, first_source)?
-            .with_file(second_script, second_source)?
+            .with_file(first_script, &first_source)?
+            .with_file(second_script, &second_source)?
             .with_real_uv()?
             .enable_workspace_diagnostic_refresh(true)
             .build()
@@ -217,30 +233,36 @@ from attrs import define
     fn dependencies_resynchronize_after_save() -> Result<()> {
         let workspace_root = SystemPath::new("src");
         let script = SystemPath::new("src/script.py");
-        let initial = r#"# /// script
-# requires-python = '>=3.12'
-# dependencies = ['attrs==25.4.0']
-#
-# [tool.ty]
-# project-manager.script = 'uv'
-# ///
+        let initial = dedent_source(
+            r#"
+            # /// script
+            # requires-python = '>=3.12'
+            # dependencies = ['attrs==25.4.0']
+            #
+            # [tool.ty]
+            # project-manager.script = 'uv'
+            # ///
 
-value = 1
-"#;
-        let updated = r#"# /// script
-# requires-python = '>=3.12'
-# dependencies = ['attrs==25.4.0', 'idna==3.10']
-#
-# [tool.ty]
-# project-manager.script = 'uv'
-# ///
+            value = 1
+            "#,
+        );
+        let updated = dedent_source(
+            r#"
+            # /// script
+            # requires-python = '>=3.12'
+            # dependencies = ['attrs==25.4.0', 'idna==3.10']
+            #
+            # [tool.ty]
+            # project-manager.script = 'uv'
+            # ///
 
-from idna import encode
-"#;
+            from idna import encode
+            "#,
+        );
 
         let mut server = TestServerBuilder::new()?
             .with_workspace(workspace_root, None)?
-            .with_file(script, initial)?
+            .with_file(script, &initial)?
             .with_real_uv()?
             .with_watched_file_support(true)
             .enable_workspace_diagnostic_refresh(true)
@@ -305,24 +327,30 @@ from idna import encode
     #[test]
     fn saving_unsaved_open_metadata_repeats_synchronization() -> Result<()> {
         let script = SystemPath::new("src/script.py");
-        let initial = r#"# /// script
-# requires-python = '>=3.12'
-# dependencies = []
-#
-# [tool.ty]
-# project-manager.script = 'uv'
-# ///
-"#;
-        let updated = r#"# /// script
-# requires-python = '>=3.12'
-# dependencies = ['attrs==25.4.0']
-#
-# [tool.ty]
-# project-manager.script = 'uv'
-# ///
+        let initial = dedent_source(
+            r#"
+            # /// script
+            # requires-python = '>=3.12'
+            # dependencies = []
+            #
+            # [tool.ty]
+            # project-manager.script = 'uv'
+            # ///
+            "#,
+        );
+        let updated = dedent_source(
+            r#"
+            # /// script
+            # requires-python = '>=3.12'
+            # dependencies = ['attrs==25.4.0']
+            #
+            # [tool.ty]
+            # project-manager.script = 'uv'
+            # ///
 
-from attrs import define
-"#;
+            from attrs import define
+            "#,
+        );
 
         let mut server = TestServerBuilder::new()?
             .with_workspace(SystemPath::new("src"), None)?
@@ -334,7 +362,7 @@ from attrs import define
             .wait_until_workspaces_are_initialized();
 
         // Opening synchronizes the backing file, not the unsaved metadata.
-        server.open_text_document(script, updated, 1);
+        server.open_text_document(script, &updated, 1);
         server.await_diagnostic_refresh();
         let (_, site_packages) = watched_site_packages(&mut server)?;
         assert!(
@@ -367,17 +395,20 @@ from attrs import define
             print(define)
             ",
         );
-        let source = r#"# /// script
-# requires-python = '>=3.12'
-# dependencies = ['attrs==25.4.0']
-#
-# [tool.ty]
-# project-manager.script = 'uv'
-# ///
+        let source = dedent_source(
+            r#"
+            # /// script
+            # requires-python = '>=3.12'
+            # dependencies = ['attrs==25.4.0']
+            #
+            # [tool.ty]
+            # project-manager.script = 'uv'
+            # ///
 
-from attrs import define
-print(define)
-"#;
+            from attrs import define
+            print(define)
+            "#,
+        );
 
         let mut server = TestServerBuilder::new()?
             .with_workspace(
@@ -390,7 +421,7 @@ print(define)
             .build()
             .wait_until_workspaces_are_initialized();
 
-        server.open_text_document(script, source, 1);
+        server.open_text_document(script, &source, 1);
 
         // A workspace check must not initialize uv from metadata that exists only in the editor.
         let diagnostics = server.workspace_diagnostic_request(None, None);
@@ -426,20 +457,23 @@ print(define)
     fn dependencies_resolve_after_invalid_metadata_is_corrected() -> Result<()> {
         let workspace_root = SystemPath::new("src");
         let script = SystemPath::new("src/script.py");
-        let initial = r#"# /// script
-# requires-python = '>=3.12'
-# dependencies = []
-#
-# [tool.ty]
-# project-manager.script = 'uv'
-# ///
+        let initial = dedent_source(
+            r#"
+            # /// script
+            # requires-python = '>=3.12'
+            # dependencies = []
+            #
+            # [tool.ty]
+            # project-manager.script = 'uv'
+            # ///
 
-from attrs import define
-"#;
+            from attrs import define
+            "#,
+        );
 
         let mut server = TestServerBuilder::new()?
             .with_workspace(workspace_root, None)?
-            .with_file(script, initial)?
+            .with_file(script, &initial)?
             .with_real_uv()?
             .with_watched_file_support(true)
             .enable_workspace_diagnostic_refresh(true)
@@ -460,29 +494,35 @@ from attrs import define
         let updates = [
             (
                 2,
-                r#"# /// script
-# requires-python = '>=3.12'
-# dependencies = ['']
-#
-# [tool.ty]
-# project-manager.script = 'uv'
-# ///
+                dedent_source(
+                    r#"
+                    # /// script
+                    # requires-python = '>=3.12'
+                    # dependencies = ['']
+                    #
+                    # [tool.ty]
+                    # project-manager.script = 'uv'
+                    # ///
 
-from attrs import define
-"#,
+                    from attrs import define
+                    "#,
+                ),
             ),
             (
                 3,
-                r#"# /// script
-# requires-python = '>=3.12'
-# dependencies = ['attrs==25.4.0']
-#
-# [tool.ty]
-# project-manager.script = 'uv'
-# ///
+                dedent_source(
+                    r#"
+                    # /// script
+                    # requires-python = '>=3.12'
+                    # dependencies = ['attrs==25.4.0']
+                    #
+                    # [tool.ty]
+                    # project-manager.script = 'uv'
+                    # ///
 
-from attrs import define
-"#,
+                    from attrs import define
+                    "#,
+                ),
             ),
         ];
 
@@ -529,33 +569,39 @@ from attrs import define
         let workspace_root = SystemPath::new("src");
         let directory = SystemPath::new("src/scripts");
         let script = SystemPath::new("src/scripts/script.py");
-        let initial = r#"# /// script
-# requires-python = '>=3.12'
-# dependencies = ['attrs==25.4.0']
-#
-# [tool.ty]
-# project-manager.script = 'uv'
-# ///
+        let initial = dedent_source(
+            r#"
+            # /// script
+            # requires-python = '>=3.12'
+            # dependencies = ['attrs==25.4.0']
+            #
+            # [tool.ty]
+            # project-manager.script = 'uv'
+            # ///
 
-value = 1
-"#;
-        let updated = r#"# /// script
-# requires-python = '>=3.12'
-# dependencies = ['attrs==25.4.0', 'idna==3.10']
-#
-# [tool.ty]
-# project-manager.script = 'uv'
-# ///
+            value = 1
+            "#,
+        );
+        let updated = dedent_source(
+            r#"
+            # /// script
+            # requires-python = '>=3.12'
+            # dependencies = ['attrs==25.4.0', 'idna==3.10']
+            #
+            # [tool.ty]
+            # project-manager.script = 'uv'
+            # ///
 
-from idna import encode
-"#;
+            from idna import encode
+            "#,
+        );
 
         let mut server = TestServerBuilder::new()?
             .with_workspace(
                 workspace_root,
                 Some(ClientOptions::default().with_diagnostic_mode(DiagnosticMode::Workspace)),
             )?
-            .with_file(script, initial)?
+            .with_file(script, &initial)?
             .with_real_uv()?
             .enable_workspace_diagnostic_refresh(true)
             .build()
@@ -564,7 +610,7 @@ from idna import encode
         server.open_text_document(script, initial, 1);
         server.await_diagnostic_refresh();
         server.close_text_document(script);
-        server.write_file(script, updated)?;
+        server.write_file(script, &updated)?;
 
         server.did_change_watched_files(vec![FileEvent {
             uri: server.file_uri(directory),
@@ -634,4 +680,9 @@ from idna import encode
         server.await_diagnostic_refresh();
         Ok(())
     }
+}
+
+fn dedent_source(source: &str) -> Cow<'_, str> {
+    // Drop the formatting newline to preserve the LSP line numbers in the fixtures.
+    dedent(source.strip_prefix('\n').unwrap_or(source))
 }

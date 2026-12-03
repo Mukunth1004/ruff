@@ -413,7 +413,7 @@ mod tests {
     use ruff_db::files::{File, FileRootKind, system_path_to_file};
     use ruff_db::parsed::{ParsedModuleRef, parsed_module};
     use ruff_db::source::{SourceText, source_text};
-    use ruff_db::system::{DbWithWritableSystem, SystemPath, SystemPathBuf};
+    use ruff_db::system::{DbWithTestSystem, DbWithWritableSystem, SystemPath, SystemPathBuf};
     use ruff_python_ast::PythonVersion;
     use ruff_python_trivia::textwrap::dedent;
     use ruff_text_size::TextSize;
@@ -621,6 +621,7 @@ mod tests {
             SitePackagesCursorTestBuilder {
                 sources: self.sources,
                 site_packages_sources: Vec::new(),
+                import_root: None,
             }
         }
     }
@@ -639,6 +640,7 @@ mod tests {
     pub(super) struct SitePackagesCursorTestBuilder {
         sources: Vec<Source>,
         site_packages_sources: Vec<Source>,
+        import_root: Option<SystemPathBuf>,
     }
 
     impl SitePackagesCursorTestBuilder {
@@ -648,6 +650,15 @@ mod tests {
 
             let mut db =
                 ty_project::TestDb::new(ProjectMetadata::new("test", project_root.clone()));
+
+            let import_root = self
+                .import_root
+                .as_ref()
+                .map(|path| project_root.join(path))
+                .unwrap_or_else(|| project_root.clone());
+            db.memory_file_system()
+                .create_directory_all(&import_root)
+                .expect("create the import root");
 
             // Write site-packages files first.
             for Source {
@@ -663,7 +674,7 @@ mod tests {
 
             // Configure search paths with site-packages
             let search_paths = SearchPathSettings {
-                src_roots: vec![project_root.clone()],
+                src_roots: vec![import_root],
                 site_packages_paths: vec![site_packages_path.clone()],
                 ..SearchPathSettings::empty()
             }
@@ -735,6 +746,12 @@ mod tests {
             contents: impl AsRef<str>,
         ) -> &mut SitePackagesCursorTestBuilder {
             add_source(&mut self.sources, path, contents);
+            self
+        }
+
+        /// Set the import root relative to the project root.
+        pub(super) fn import_root(&mut self, path: impl Into<SystemPathBuf>) -> &mut Self {
+            self.import_root = Some(path.into());
             self
         }
 
