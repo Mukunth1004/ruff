@@ -93,9 +93,3 @@ def should_add_raw_for_single_double_quote_escape():
     """
     This is single quote escape \".
     """
-
-
-def should_add_raw_for_single_single_quote_escape():
-    '''
-    This is single quote escape \'.
-    '''

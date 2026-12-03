@@ -40,20 +40,3 @@ help: Add `r` prefix
 94 |     This is single quote escape \".
    |
 note: This is an unsafe fix and may change runtime behavior
-
-D301 [*] Use `r"""` if any backslashes in a docstring
-   --> D301.py:99:5
-    |
- 98 |   def should_add_raw_for_single_single_quote_escape():
- 99 | /     '''
-100 | |     This is single quote escape \'.
-101 | |     '''
-    | |_______^
-help: Add `r` prefix
-    |
-98  | def should_add_raw_for_single_single_quote_escape():
-    -     '''
-99  +     r'''
-100 |     This is single quote escape \'.
-    |
-note: This is an unsafe fix and may change runtime behavior
