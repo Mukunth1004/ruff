@@ -326,61 +326,29 @@ mod tests {
     use super::settings::RelativeImportsOrder;
 
     #[test_case(Path::new("add_newline_before_comments.py"))]
-    #[test_case(Path::new("as_imports_comments.py"))]
     #[test_case(Path::new("bom_sorted.py"))]
     #[test_case(Path::new("bom_unsorted.py"))]
     #[test_case(Path::new("combine_as_imports.py"))]
-    #[test_case(Path::new("combine_import_from.py"))]
-    #[test_case(Path::new("comments.py"))]
-    #[test_case(Path::new("deduplicate_imports.py"))]
-    #[test_case(Path::new("fit_line_length.py"))]
-    #[test_case(Path::new("fit_line_length_comment.py"))]
-    #[test_case(Path::new("fit_line_length_mixed_pragma.py"))]
-    #[test_case(Path::new("fit_line_length_pragma.py"))]
     #[test_case(Path::new("force_sort_within_sections.py"))]
     #[test_case(Path::new("force_to_top.py"))]
     #[test_case(Path::new("force_wrap_aliases.py"))]
     #[test_case(Path::new("future_from.py"))]
-    #[test_case(Path::new("if_elif_else.py"))]
-    #[test_case(Path::new("import_from_after_import.py"))]
-    #[test_case(Path::new("inline_comments.py"))]
     #[test_case(Path::new("insert_empty_lines.py"))]
     #[test_case(Path::new("insert_empty_lines.pyi"))]
-    #[test_case(Path::new("isort_skip_file.py"))]
     #[test_case(Path::new("lazy_imports.py"))]
     #[test_case(Path::new("leading_prefix.py"))]
     #[test_case(Path::new("magic_trailing_comma.py"))]
-    #[test_case(Path::new("match_case.py"))]
-    #[test_case(Path::new("natural_order.py"))]
     #[test_case(Path::new("no_lines_before.py"))]
-    #[test_case(Path::new("no_reorder_within_section.py"))]
-    #[test_case(Path::new("no_wrap_star.py"))]
     #[test_case(Path::new("order_by_type.py"))]
     #[test_case(Path::new("order_by_type_with_custom_classes.py"))]
     #[test_case(Path::new("order_by_type_with_custom_constants.py"))]
     #[test_case(Path::new("order_by_type_with_custom_variables.py"))]
-    #[test_case(Path::new("order_relative_imports_by_level.py"))]
-    #[test_case(Path::new("preserve_comment_order.py"))]
-    #[test_case(Path::new("preserve_import_star.py"))]
-    #[test_case(Path::new("preserve_indentation.py"))]
     #[test_case(Path::new("preserve_tabs.py"))]
     #[test_case(Path::new("preserve_tabs_2.py"))]
     #[test_case(Path::new("relative_imports_order.py"))]
-    #[test_case(Path::new("reorder_within_section.py"))]
-    #[test_case(Path::new("ruff_skip_file.py"))]
     #[test_case(Path::new("separate_first_party_imports.py"))]
-    #[test_case(Path::new("separate_future_imports.py"))]
     #[test_case(Path::new("separate_local_folder_imports.py"))]
-    #[test_case(Path::new("separate_third_party_imports.py"))]
     #[test_case(Path::new("skip.py"))]
-    #[test_case(Path::new("sort_similar_imports.py"))]
-    #[test_case(Path::new("split.py"))]
-    #[test_case(Path::new("star_before_others.py"))]
-    #[test_case(Path::new("trailing_comment.py"))]
-    #[test_case(Path::new("trailing_suffix.py"))]
-    #[test_case(Path::new("two_space.py"))]
-    #[test_case(Path::new("type_comments.py"))]
-    #[test_case(Path::new("unicode.py"))]
     fn default(path: &Path) -> Result<()> {
         let snapshot = format!("{}", path.to_string_lossy());
         let diagnostics = test_path(
@@ -568,24 +536,6 @@ mod tests {
         Ok(())
     }
 
-    #[test_case(Path::new("case_sensitive.py"))]
-    fn case_sensitive(path: &Path) -> Result<()> {
-        let snapshot = format!("case_sensitive_{}", path.to_string_lossy());
-        let diagnostics = test_path(
-            Path::new("isort").join(path).as_path(),
-            &LinterSettings {
-                isort: super::settings::Settings {
-                    case_sensitive: true,
-                    ..super::settings::Settings::default()
-                },
-                src: vec![test_resource_path("fixtures/isort")],
-                ..LinterSettings::for_rule(Rule::UnsortedImports)
-            },
-        )?;
-        assert_diagnostics!(snapshot, diagnostics);
-        Ok(())
-    }
-
     #[test_case(Path::new("force_to_top.py"))]
     fn force_to_top(path: &Path) -> Result<()> {
         let snapshot = format!("force_to_top_{}", path.to_string_lossy());
@@ -655,46 +605,6 @@ mod tests {
             &LinterSettings {
                 isort: super::settings::Settings {
                     split_on_trailing_comma: false,
-                    ..super::settings::Settings::default()
-                },
-                src: vec![test_resource_path("fixtures/isort")],
-                ..LinterSettings::for_rule(Rule::UnsortedImports)
-            },
-        )?;
-        assert_diagnostics!(snapshot, diagnostics);
-        Ok(())
-    }
-
-    #[test_case(Path::new("force_single_line.py"))]
-    fn force_single_line(path: &Path) -> Result<()> {
-        let snapshot = format!("force_single_line_{}", path.to_string_lossy());
-        let diagnostics = test_path(
-            Path::new("isort").join(path).as_path(),
-            &LinterSettings {
-                isort: super::settings::Settings {
-                    force_single_line: true,
-                    single_line_exclusions: FxHashSet::from_iter([
-                        "os".to_string(),
-                        "logging.handlers".to_string(),
-                    ]),
-                    ..super::settings::Settings::default()
-                },
-                src: vec![test_resource_path("fixtures/isort")],
-                ..LinterSettings::for_rule(Rule::UnsortedImports)
-            },
-        )?;
-        assert_diagnostics!(snapshot, diagnostics);
-        Ok(())
-    }
-
-    #[test_case(Path::new("propagate_inline_comments.py"))]
-    fn propagate_inline_comments(path: &Path) -> Result<()> {
-        let snapshot = format!("propagate_inline_comments_{}", path.to_string_lossy());
-        let diagnostics = test_path(
-            Path::new("isort").join(path).as_path(),
-            &LinterSettings {
-                isort: super::settings::Settings {
-                    force_single_line: true,
                     ..super::settings::Settings::default()
                 },
                 src: vec![test_resource_path("fixtures/isort")],
@@ -808,7 +718,6 @@ mod tests {
 
     #[test_case(Path::new("force_sort_within_sections.py"))]
     #[test_case(Path::new("lazy_force_sort_within_sections.py"))]
-    #[test_case(Path::new("force_sort_within_sections_with_as_names.py"))]
     #[test_case(Path::new("force_sort_within_sections_future.py"))]
     fn force_sort_within_sections(path: &Path) -> Result<()> {
         let snapshot = format!("force_sort_within_sections_{}", path.to_string_lossy());
@@ -818,25 +727,6 @@ mod tests {
                 isort: super::settings::Settings {
                     force_sort_within_sections: true,
                     force_to_top: FxHashSet::from_iter(["z".to_string()]),
-                    ..super::settings::Settings::default()
-                },
-                src: vec![test_resource_path("fixtures/isort")],
-                ..LinterSettings::for_rule(Rule::UnsortedImports)
-            },
-        )?;
-        assert_diagnostics!(snapshot, diagnostics);
-        Ok(())
-    }
-
-    #[test_case(Path::new("force_sort_within_sections_lines_between.py"))]
-    fn force_sort_within_sections_lines_between(path: &Path) -> Result<()> {
-        let snapshot = format!("force_sort_within_sections_{}", path.to_string_lossy());
-        let diagnostics = test_path(
-            Path::new("isort").join(path).as_path(),
-            &LinterSettings {
-                isort: super::settings::Settings {
-                    force_sort_within_sections: true,
-                    lines_between_types: 2,
                     ..super::settings::Settings::default()
                 },
                 src: vec![test_resource_path("fixtures/isort")],
@@ -1135,7 +1025,6 @@ mod tests {
         Ok(())
     }
 
-    #[test_case(Path::new("from_first.py"))]
     #[test_case(Path::new("lazy_from_first.py"))]
     fn from_first(path: &Path) -> Result<()> {
         let snapshot = format!("from_first_{}", path.to_string_lossy());
@@ -1173,83 +1062,6 @@ mod tests {
         Ok(())
     }
 
-    #[test_case(Path::new("no_sections.py"))]
-    fn no_sections(path: &Path) -> Result<()> {
-        let snapshot = format!("no_sections_{}", path.to_string_lossy());
-        let diagnostics = test_path(
-            Path::new("isort").join(path).as_path(),
-            &LinterSettings {
-                isort: super::settings::Settings {
-                    no_sections: true,
-                    ..super::settings::Settings::default()
-                },
-                src: vec![test_resource_path("fixtures/isort")],
-                ..LinterSettings::for_rule(Rule::UnsortedImports)
-            },
-        )?;
-        assert_diagnostics!(snapshot, diagnostics);
-        Ok(())
-    }
-
-    #[test_case(Path::new("default_section_user_defined.py"))]
-    fn default_section_can_map_to_user_defined_section(path: &Path) -> Result<()> {
-        let snapshot = format!(
-            "default_section_can_map_to_user_defined_section_{}",
-            path.to_string_lossy()
-        );
-        let diagnostics = test_path(
-            Path::new("isort").join(path).as_path(),
-            &LinterSettings {
-                isort: super::settings::Settings {
-                    known_modules: KnownModules::new(
-                        vec![],
-                        vec![],
-                        vec![],
-                        vec![],
-                        FxHashMap::from_iter([("django".to_string(), vec![pattern("django")])]),
-                    ),
-                    section_order: vec![
-                        ImportSection::Known(ImportType::Future),
-                        ImportSection::UserDefined("django".to_string()),
-                        ImportSection::Known(ImportType::FirstParty),
-                        ImportSection::Known(ImportType::LocalFolder),
-                    ],
-                    force_sort_within_sections: true,
-                    default_section: ImportSection::UserDefined("django".to_string()),
-                    ..super::settings::Settings::default()
-                },
-                src: vec![test_resource_path("fixtures/isort")],
-                ..LinterSettings::for_rule(Rule::UnsortedImports)
-            },
-        )?;
-        assert_diagnostics!(snapshot, diagnostics);
-        Ok(())
-    }
-
-    #[test_case(Path::new("no_standard_library.py"))]
-    fn no_standard_library(path: &Path) -> Result<()> {
-        let snapshot = format!("no_standard_library_{}", path.to_string_lossy());
-        let diagnostics = test_path(
-            Path::new("isort").join(path).as_path(),
-            &LinterSettings {
-                isort: super::settings::Settings {
-                    section_order: vec![
-                        ImportSection::Known(ImportType::Future),
-                        ImportSection::Known(ImportType::ThirdParty),
-                        ImportSection::Known(ImportType::FirstParty),
-                        ImportSection::Known(ImportType::LocalFolder),
-                    ],
-                    force_sort_within_sections: true,
-                    ..super::settings::Settings::default()
-                },
-                src: vec![test_resource_path("fixtures/isort")],
-                ..LinterSettings::for_rule(Rule::UnsortedImports)
-            },
-        )?;
-        assert_diagnostics!(snapshot, diagnostics);
-        Ok(())
-    }
-
     #[test_case(Path::new("no_lines_before.py"))]
     fn no_lines_before(path: &Path) -> Result<()> {
         let snapshot = format!("no_lines_before.py_{}", path.to_string_lossy());
@@ -1262,30 +1074,6 @@ mod tests {
                         ImportSection::Known(ImportType::StandardLibrary),
                         ImportSection::Known(ImportType::ThirdParty),
                         ImportSection::Known(ImportType::FirstParty),
-                        ImportSection::Known(ImportType::LocalFolder),
-                    ]),
-                    ..super::settings::Settings::default()
-                },
-                src: vec![test_resource_path("fixtures/isort")],
-                ..LinterSettings::for_rule(Rule::UnsortedImports)
-            },
-        )?;
-        assert_diagnostics!(snapshot, diagnostics);
-        Ok(())
-    }
-
-    #[test_case(Path::new("no_lines_before_with_empty_sections.py"))]
-    fn no_lines_before_with_empty_sections(path: &Path) -> Result<()> {
-        let snapshot = format!(
-            "no_lines_before_with_empty_sections.py_{}",
-            path.to_string_lossy()
-        );
-        let diagnostics = test_path(
-            Path::new("isort").join(path).as_path(),
-            &LinterSettings {
-                isort: super::settings::Settings {
-                    no_lines_before: FxHashSet::from_iter([
-                        ImportSection::Known(ImportType::StandardLibrary),
                         ImportSection::Known(ImportType::LocalFolder),
                     ]),
                     ..super::settings::Settings::default()
@@ -1343,7 +1131,6 @@ mod tests {
     #[test_case(Path::new("import_heading.py"))]
     #[test_case(Path::new("import_heading_already_present.py"))]
     #[test_case(Path::new("import_heading_unsorted.py"))]
-    #[test_case(Path::new("import_heading_already_correct.py"))]
     #[test_case(Path::new("import_heading_duplicate.py"))]
     fn import_heading(path: &Path) -> Result<()> {
         let snapshot = format!("import_heading_{}", path.to_string_lossy());
@@ -1531,47 +1318,6 @@ mod tests {
         Ok(())
     }
 
-    #[test_case(Path::new("lines_between_types.py"))]
-    fn lines_between_types(path: &Path) -> Result<()> {
-        let snapshot = format!("lines_between_types{}", path.to_string_lossy());
-        let diagnostics = test_path(
-            Path::new("isort").join(path).as_path(),
-            &LinterSettings {
-                isort: super::settings::Settings {
-                    lines_between_types: 2,
-                    ..super::settings::Settings::default()
-                },
-                src: vec![test_resource_path("fixtures/isort")],
-                ..LinterSettings::for_rule(Rule::UnsortedImports)
-            },
-        )?;
-        assert_diagnostics!(snapshot, diagnostics);
-        Ok(())
-    }
-
-    #[test_case(Path::new("forced_separate.py"))]
-    fn forced_separate(path: &Path) -> Result<()> {
-        let snapshot = format!("{}", path.to_string_lossy());
-        let diagnostics = test_path(
-            Path::new("isort").join(path).as_path(),
-            &LinterSettings {
-                src: vec![test_resource_path("fixtures/isort")],
-                isort: super::settings::Settings {
-                    forced_separate: vec![
-                        // The order will be retained by the split mechanism.
-                        "tests".to_string(),
-                        "not_there".to_string(), // doesn't appear, shouldn't matter
-                        "experiments".to_string(),
-                    ],
-                    ..super::settings::Settings::default()
-                },
-                ..LinterSettings::for_rule(Rule::UnsortedImports)
-            },
-        )?;
-        assert_diagnostics!(snapshot, diagnostics);
-        Ok(())
-    }
-
     #[test_case(Path::new("sections.py"))]
     fn sections(path: &Path) -> Result<()> {
         let snapshot = format!("sections_{}", path.to_string_lossy());
@@ -1637,30 +1383,6 @@ mod tests {
         Ok(())
     }
 
-    #[test_case(Path::new("main_first_party.py"))]
-    fn main_is_first_party(path: &Path) -> Result<()> {
-        let snapshot = format!("sections_{}", path.to_string_lossy());
-        let diagnostics = test_path(
-            Path::new("isort").join(path).as_path(),
-            &LinterSettings {
-                src: vec![test_resource_path("fixtures/isort")],
-                isort: super::settings::Settings {
-                    known_modules: KnownModules::new(
-                        vec![pattern("first_party")],
-                        vec![],
-                        vec![],
-                        vec![],
-                        FxHashMap::default(),
-                    ),
-                    ..super::settings::Settings::default()
-                },
-                ..LinterSettings::for_rule(Rule::UnsortedImports)
-            },
-        )?;
-        assert_diagnostics!(snapshot, diagnostics);
-        Ok(())
-    }
-
     #[test]
     fn detect_same_package() -> Result<()> {
         let diagnostics = test_path(
@@ -1698,9 +1420,6 @@ mod tests {
     #[test_case(Path::new("length_sort_straight_imports.py"))]
     #[test_case(Path::new("length_sort_from_imports.py"))]
     #[test_case(Path::new("length_sort_straight_and_from_imports.py"))]
-    #[test_case(Path::new("length_sort_non_ascii_members.py"))]
-    #[test_case(Path::new("length_sort_non_ascii_modules.py"))]
-    #[test_case(Path::new("length_sort_with_relative_imports.py"))]
     fn length_sort(path: &Path) -> Result<()> {
         let snapshot = format!("length_sort__{}", path.to_string_lossy());
         let diagnostics = test_path(

@@ -2,50 +2,50 @@
 source: crates/ruff_linter/src/rules/isort/mod.rs
 ---
 I001 [*] Import block is un-sorted or un-formatted
-  --> skip.py:20:5
+ --> skip.py:4:5
+  |
+2 |       import sys
+3 |       import os  # isort: skip
+4 | /     import collections
+5 | |     import abc
+  | |______________^
+help: Organize imports
+  |
+3 |     import os  # isort: skip
+4 +     import abc
+5 |     import collections
+  -     import abc
+6 |
+  |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> skip.py:11:5
    |
-18 |       import sys
-19 |       import os  # isort: skip
-20 | /     import collections
-21 | |     import abc
+ 9 |       import sys
+10 |       import os  # isort:skip
+11 | /     import collections
+12 | |     import abc
    | |______________^
 help: Organize imports
    |
-19 |     import os  # isort: skip
-20 +     import abc
-21 |     import collections
+10 |     import os  # isort:skip
+11 +     import abc
+12 |     import collections
    -     import abc
-22 |
+13 |
    |
 
 I001 [*] Import block is un-sorted or un-formatted
-  --> skip.py:27:5
+  --> skip.py:18:5
    |
-25 |       import sys
-26 |       import os  # isort:skip
-27 | /     import collections
-28 | |     import abc
-   | |______________^
-help: Organize imports
-   |
-26 |     import os  # isort:skip
-27 +     import abc
-28 |     import collections
-   -     import abc
-29 |
-   |
-
-I001 [*] Import block is un-sorted or un-formatted
-  --> skip.py:34:5
-   |
-32 |     import sys; import os  # isort:skip
-33 |     import sys; import os  # isort:skip  # isort:skip
-34 |     import sys; import os
+16 |     import sys; import os  # isort:skip
+17 |     import sys; import os  # isort:skip  # isort:skip
+18 |     import sys; import os
    |     ^^^^^^^^^^^^^^^^^^^^^
 help: Organize imports
    |
-33 |     import sys; import os  # isort:skip  # isort:skip
+17 |     import sys; import os  # isort:skip  # isort:skip
    -     import sys; import os
-34 +     import os
-35 +     import sys
+18 +     import os
+19 +     import sys
    |
