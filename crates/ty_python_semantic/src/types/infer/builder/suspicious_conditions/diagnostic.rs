@@ -1447,7 +1447,7 @@ impl<'db> TypeInferenceBuilder<'db, '_> {
             .map_or_default(|(_, ending)| ending)
             .as_str();
 
-        let mut end = logical_line_end(&source, self.module().tokens(), clause.end());
+        let mut end = logical_line_end(&source, &self.context.module_tokens(), clause.end());
 
         // Keep trailing body comments with the `elif`, including those after a nested statement.
         for line in UniversalNewlineIterator::with_offset(&source[usize::from(end)..], end) {
@@ -1576,10 +1576,10 @@ impl<'db> TypeInferenceBuilder<'db, '_> {
     ) -> Option<Fix> {
         let first_statement = clause.body.first()?;
         let source = source_text(self.db(), self.file());
-        let tokens = self.module().tokens();
+        let tokens = self.context.module_tokens();
         let first_statement_line_start = source.line_start(first_statement.start());
 
-        if first_statement_line_start < logical_line_end(&source, tokens, clause.start()) {
+        if first_statement_line_start < logical_line_end(&source, &tokens, clause.start()) {
             return None;
         }
 
@@ -1593,7 +1593,7 @@ impl<'db> TypeInferenceBuilder<'db, '_> {
         }
 
         let indentation = indentation_at_offset(first_statement.start(), &source)?;
-        let parenthesized_test_range = parenthesized_range(test.into(), clause.into(), tokens);
+        let parenthesized_test_range = parenthesized_range(test.into(), clause.into(), &tokens);
         let test_range = parenthesized_test_range.unwrap_or(test.range());
         let header_prefix_range = TextRange::new(clause.start(), test_range.start());
 

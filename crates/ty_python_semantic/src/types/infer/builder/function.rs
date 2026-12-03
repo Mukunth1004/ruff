@@ -1786,7 +1786,7 @@ impl KnownFunction {
                                 call_expression,
                                 value,
                                 covering.parent(),
-                                builder.module().tokens(),
+                                &builder.context.module_tokens(),
                                 &source,
                             );
                             diagnostic.help("Remove the redundant `cast`");

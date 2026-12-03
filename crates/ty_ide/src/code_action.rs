@@ -58,7 +58,7 @@ fn unresolved_fixes(
     let node = covering_node(parsed.syntax().into(), diagnostic_range).node();
     let symbol = &node.expr_name()?.id;
     Some(
-        completion::unresolved_fixes(db, file, &parsed, symbol, node)
+        completion::unresolved_fixes(db, file, symbol, node)
             .into_iter()
             .map(|import| QuickFix {
                 title: import.label,

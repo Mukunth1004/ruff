@@ -1,5 +1,5 @@
 use ruff_db::PythonFile;
-use ruff_db::parsed::parsed_module;
+use ruff_db::parsed::{module_tokens, parsed_module};
 use ruff_db::source::source_text;
 use ruff_python_ast::token::{TokenKind, Tokens, parenthesized_range};
 use ruff_python_ast::visitor::source_order::{
@@ -60,6 +60,7 @@ pub fn folding_ranges(
     range_filter: Option<TextRange>,
 ) -> Vec<FoldingRange> {
     let parsed = parsed_module(db, file).load(db);
+    let tokens = module_tokens(db, file).load(db);
     let file = file.file(db);
     let source = source_text(db, file);
 
@@ -67,7 +68,7 @@ pub fn folding_ranges(
         source: source.as_str(),
         ranges: vec![],
         active_block_fold_start_lines: vec![],
-        tokens: parsed.tokens(),
+        tokens: &tokens,
         range_filter,
     };
     walk_node(&mut visitor, AnyNodeRef::from(parsed.syntax()));
@@ -77,8 +78,7 @@ pub fn folding_ranges(
     );
 
     // Add remaining ranges not covered by the AST visitor.
-    let own_line_comment_ranges: Vec<_> = parsed
-        .tokens()
+    let own_line_comment_ranges: Vec<_> = tokens
         .iter()
         .filter_map(|token| {
             if token.kind() == TokenKind::Comment

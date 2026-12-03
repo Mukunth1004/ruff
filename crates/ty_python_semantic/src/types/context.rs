@@ -8,7 +8,7 @@ use std::{
 use drop_bomb::DebugDropBomb;
 use ruff_db::PythonFile;
 use ruff_db::diagnostic::DiagnosticTag;
-use ruff_db::parsed::ParsedModuleRef;
+use ruff_db::parsed::{ModuleTokensRef, ParsedModuleRef, module_tokens};
 use ruff_db::{
     diagnostic::{Annotation, Diagnostic, DiagnosticId, IntoDiagnosticMessage, Severity, Span},
     files::File,
@@ -232,9 +232,13 @@ impl<'db, 'ast> InferContext<'db, 'ast> {
         self.module
     }
 
+    pub(super) fn module_tokens(&self) -> ModuleTokensRef {
+        module_tokens(self.db, self.python_file()).load(self.db)
+    }
+
     /// Constructs an importer using the file's cached imports and source style.
     pub(crate) fn importer(&self) -> Importer<'_> {
-        Importer::new(self.db, self.program_file, self.module)
+        Importer::new(self.db, self.program_file)
     }
 
     pub(crate) fn scope(&self) -> ScopeId<'db> {

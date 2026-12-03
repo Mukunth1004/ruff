@@ -34,7 +34,7 @@
 //! reveal_type(x)
 //! ```
 
-use ruff_db::parsed::ParsedModuleRef;
+use ruff_python_ast::token::Tokens;
 use ruff_python_trivia::{CommentRanges, Cursor};
 use ruff_source_file::{LineIndex, OneIndexed};
 use ruff_text_size::{Ranged, TextRange, TextSize};
@@ -46,7 +46,7 @@ use crate::RunOptions;
 
 #[derive(Clone, Copy)]
 pub(crate) enum AssertionSource<'a> {
-    Python(&'a ParsedModuleRef),
+    Python(&'a Tokens),
     Toml,
 }
 
@@ -63,10 +63,9 @@ impl<'s> InlineFileAssertions<'s> {
         file_index: &LineIndex,
     ) -> Self {
         match assertion_source {
-            AssertionSource::Python(parsed) => Self::from_comment_ranges(
+            AssertionSource::Python(tokens) => Self::from_comment_ranges(
                 source,
-                parsed
-                    .tokens()
+                tokens
                     .iter()
                     .filter(|token| token.kind().is_comment())
                     .map(Ranged::range),
@@ -537,7 +536,7 @@ mod tests {
     use crate::tests::TestDb;
     use ruff_db::PythonFile;
     use ruff_db::files::system_path_to_file;
-    use ruff_db::parsed::parsed_module;
+    use ruff_db::parsed::module_tokens;
     use ruff_db::source::line_index;
     use ruff_db::system::DbWithWritableSystem as _;
     use ruff_python_ast::PythonVersion;
@@ -548,11 +547,11 @@ mod tests {
         let mut db = TestDb::setup();
         db.write_file("/src/test.py", source).unwrap();
         let file = system_path_to_file(&db, "/src/test.py").unwrap();
-        let parsed =
-            parsed_module(&db, PythonFile::new(&db, file, PythonVersion::latest_ty())).load(&db);
+        let tokens =
+            module_tokens(&db, PythonFile::new(&db, file, PythonVersion::latest_ty())).load(&db);
         InlineFileAssertions::from_file(
             source,
-            AssertionSource::Python(&parsed),
+            AssertionSource::Python(&tokens),
             &line_index(&db, file),
         )
     }

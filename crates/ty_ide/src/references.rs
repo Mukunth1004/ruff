@@ -14,7 +14,7 @@ use crate::goto::{Definitions, GotoTarget};
 use crate::{Db, ReferenceKind, ReferenceTarget};
 use rayon::prelude::*;
 use ruff_db::files::File;
-use ruff_db::parsed::parsed_module;
+use ruff_db::parsed::{module_tokens, parsed_module};
 use ruff_python_ast::find_node::CoveringNode;
 use ruff_python_ast::token::Tokens;
 use ruff_python_ast::{
@@ -258,16 +258,18 @@ fn references_for_keyword_arguments_in_file(
         "keyword-label cross-file scan should not run in DocumentHighlights mode"
     );
 
-    let parsed = parsed_module(db, file.python_file(db));
+    let python_file = file.python_file(db);
+    let parsed = parsed_module(db, python_file);
     // Reference and rename searches can scan the whole project, so release closed files' ASTs
     // as we go.
     let module = parsed.load_then_clear_on_drop(db);
+    let tokens = module_tokens(db, python_file).load(db);
     let model = SemanticModel::new(db, file);
     let mut references = Vec::new();
 
     let mut finder = KeywordArgumentReferencesFinder(LocalReferencesFinder {
         model: &model,
-        tokens: module.tokens(),
+        tokens: &tokens,
         search,
         references: &mut references,
         mode,
@@ -313,10 +315,12 @@ fn references_for_file(
     search: &LocalReferenceSearch<'_>,
     mode: ReferencesMode,
 ) -> Vec<ReferenceTarget> {
-    let parsed = parsed_module(db, file.python_file(db));
+    let python_file = file.python_file(db);
+    let parsed = parsed_module(db, python_file);
     // Reference and rename searches can scan the whole project, so release closed files' ASTs
     // as we go.
     let module = parsed.load_then_clear_on_drop(db);
+    let tokens = module_tokens(db, python_file).load(db);
     let model = SemanticModel::new(db, file);
     let mut references = Vec::new();
 
@@ -325,7 +329,7 @@ fn references_for_file(
         search,
         references: &mut references,
         mode,
-        tokens: module.tokens(),
+        tokens: &tokens,
         fixture_match_cache: FxHashMap::default(),
         ancestors: Vec::new(),
     };

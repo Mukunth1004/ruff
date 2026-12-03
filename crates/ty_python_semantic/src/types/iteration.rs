@@ -14,7 +14,7 @@ use crate::types::{
 };
 use compact_str::ToCompactString;
 use ruff_db::diagnostic::{Annotation, Span};
-use ruff_db::parsed::parsed_module;
+use ruff_db::parsed::{module_tokens, parsed_module};
 use ruff_python_ast as ast;
 use ruff_python_ast::name::Name;
 use ruff_python_ast::token::TokenKind;
@@ -65,14 +65,15 @@ fn async_generator_stub_declaration<'db>(
     let DefinitionKind::Function(function) = definition.kind(db) else {
         return None;
     };
-    let module = parsed_module(db, definition.program_file(db).python_file(db)).load(db);
+    let file = definition.python_file(db);
+    let module = parsed_module(db, file).load(db);
     let node = function.node(&module);
     if !node.is_async || !function_has_stub_body(node) {
         return None;
     }
     // Start at `async`, excluding any decorators from the declaration's range.
-    let start = module
-        .tokens()
+    let start = module_tokens(db, file)
+        .load(db)
         .in_range(TextRange::new(node.start(), node.name.start()))
         .iter()
         .rfind(|token| token.kind() == TokenKind::Async)?

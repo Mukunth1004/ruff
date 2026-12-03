@@ -64,7 +64,6 @@ mod tests {
                     self.cursor.file,
                     self.db.program_environment().program(&self.db),
                 ),
-                &self.cursor.parsed,
             )
         }
     }

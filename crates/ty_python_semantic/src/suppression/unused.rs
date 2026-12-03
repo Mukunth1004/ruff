@@ -1,4 +1,4 @@
-use ruff_db::parsed::parsed_module;
+use ruff_db::parsed::module_tokens;
 use ruff_db::source::source_text;
 use ruff_diagnostics::{Edit, Fix};
 use ruff_python_ast::token::Tokens;
@@ -76,7 +76,7 @@ pub(super) fn check_unused_suppressions(context: &mut CheckSuppressionsContext) 
     }
 
     let source = source_text(context.db, context.file());
-    let parsed = parsed_module(context.db, context.python_file).load(context.db);
+    let tokens = module_tokens(context.db, context.python_file).load(context.db);
 
     while let Some(suppression) = unused_iter.next() {
         let unused_lint = match suppression.kind {
@@ -208,7 +208,7 @@ pub(super) fn check_unused_suppressions(context: &mut CheckSuppressionsContext) 
         diag.primary_annotation_mut()
             .unwrap()
             .push_tag(ruff_db::diagnostic::DiagnosticTag::Unnecessary);
-        diag.set_fix(remove_comment_fix(suppression, &source, parsed.tokens()));
+        diag.set_fix(remove_comment_fix(suppression, &source, &tokens));
         diag.help("Remove the unused suppression comment");
     }
 }

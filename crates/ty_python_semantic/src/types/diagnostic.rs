@@ -2386,7 +2386,7 @@ fn assignment_diagnostic_range(
             //     1 + 2 + 3
             // )  # ty: ignore <- or here
             // ```
-            parentheses_iterator(value_node.into(), None, context.module().tokens())
+            parentheses_iterator(value_node.into(), None, &context.module_tokens())
                 .last()
                 .unwrap_or(value_node.range())
         })

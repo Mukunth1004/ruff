@@ -8,7 +8,7 @@ use std::borrow::Cow;
 
 use crate::NavigationTarget;
 use crate::stub_mapping::StubMapper;
-use ruff_db::parsed::ParsedModuleRef;
+use ruff_db::parsed::{ParsedModuleRef, module_tokens};
 use ruff_python_ast::find_node::{CoveringNode, covering_node};
 use ruff_python_ast::token::{Token, TokenAt, TokenKind, Tokens};
 use ruff_python_ast::{self as ast, AnyNodeRef, ExprRef};
@@ -1435,12 +1435,13 @@ pub(crate) fn find_goto_target<'a>(
     parsed: &'a ParsedModuleRef,
     offset: TextSize,
 ) -> Option<GotoTarget<'a>> {
-    find_goto_target_impl(model, parsed.tokens(), parsed.syntax().into(), offset)
+    let tokens = module_tokens(model.db(), model.python_file()).load(model.db());
+    find_goto_target_impl(model, &tokens, parsed.syntax().into(), offset)
 }
 
 pub(crate) fn find_goto_target_impl<'a>(
     model: &'a SemanticModel,
-    tokens: &'a Tokens,
+    tokens: &Tokens,
     syntax: AnyNodeRef<'a>,
     offset: TextSize,
 ) -> Option<GotoTarget<'a>> {

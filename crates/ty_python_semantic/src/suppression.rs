@@ -9,7 +9,7 @@ use std::hash::{Hash, Hasher};
 use ruff_db::diagnostic::{
     Annotation, Diagnostic, DiagnosticId, IntoDiagnosticMessage, LintName, Severity, Span,
 };
-use ruff_db::{PythonFile, files::File, parsed::parsed_module, source::source_text};
+use ruff_db::{PythonFile, files::File, parsed::module_tokens, source::source_text};
 use ruff_diagnostics::{Edit, Fix};
 use ruff_python_ast::token::{TokenKind, Tokens};
 use ruff_python_trivia::indentation_at_offset;
@@ -88,7 +88,7 @@ pub(crate) fn is_unused_ignore_comment_lint(name: LintName) -> bool {
 #[salsa::tracked(returns(ref), heap_size=ruff_memory_usage::heap_size)]
 pub(crate) fn suppressions(db: &dyn Db, file: PythonFile<'_>) -> Suppressions {
     let source_file = file.file(db);
-    let parsed = parsed_module(db, file).load(db);
+    let tokens = module_tokens(db, file).load(db);
     let source = source_text(db, source_file);
 
     let respect_type_ignore = db
@@ -98,7 +98,7 @@ pub(crate) fn suppressions(db: &dyn Db, file: PythonFile<'_>) -> Suppressions {
     let mut builder = SuppressionsBuilder::new(&source, db.lint_registry());
     let mut line_start = TextSize::default();
 
-    for token in parsed.tokens() {
+    for token in tokens.iter() {
         if !token.kind().is_trivia() {
             builder.set_seen_non_trivia_token();
         }
@@ -116,7 +116,7 @@ pub(crate) fn suppressions(db: &dyn Db, file: PythonFile<'_>) -> Suppressions {
                             builder.add_comment(
                                 comment,
                                 TextRange::new(line_start, token.end()),
-                                parsed.tokens(),
+                                &tokens,
                             );
                         }
                         Err(error) => match error.kind {

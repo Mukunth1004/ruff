@@ -4,7 +4,7 @@ use crate::references::has_any_external_visible_definitions;
 use crate::{CallHierarchyItem, Db, SymbolKind};
 use rayon::prelude::*;
 use ruff_db::files::File;
-use ruff_db::parsed::{ParsedModuleRef, parsed_module};
+use ruff_db::parsed::{ParsedModuleRef, module_tokens, parsed_module};
 use ruff_python_ast::helpers::is_dunder;
 use ruff_python_ast::name::Name;
 use ruff_python_ast::token::Tokens;
@@ -172,9 +172,11 @@ fn call_sites_for_file(
     target_role: Option<PropertyAccessorRole>,
     needle: Option<&str>,
 ) -> Vec<RawCallSite> {
-    let parsed = parsed_module(db, file.python_file(db));
+    let python_file = file.python_file(db);
+    let parsed = parsed_module(db, python_file);
     // Incoming call searches can scan the whole project, so release closed files' ASTs as we go.
     let module = parsed.load_then_clear_on_drop(db);
+    let tokens = module_tokens(db, python_file).load(db);
     let model = SemanticModel::new(db, file);
     let mut sites = Vec::new();
 
@@ -182,7 +184,7 @@ fn call_sites_for_file(
         db,
         model: &model,
         module: &module,
-        tokens: module.tokens(),
+        tokens: &tokens,
         target_definitions,
         target_role,
         needle,

@@ -12,10 +12,10 @@ use std::fmt::Formatter;
 use ruff_db::PythonFile;
 use ruff_db::diagnostic::LintName;
 use ruff_db::display::FormatterJoinExtension;
-use ruff_db::parsed::parsed_module;
+use ruff_db::parsed::module_tokens;
 use ruff_db::source::source_text;
 use ruff_diagnostics::{Edit, Fix};
-use ruff_python_ast::token::TokenKind;
+use ruff_python_ast::token::{TokenKind, Tokens};
 use ruff_text_size::{Ranged, TextLen, TextRange, TextSize};
 use smallvec::SmallVec;
 
@@ -38,8 +38,7 @@ pub(crate) fn suppress_all(
 ) -> Vec<SuppressFix> {
     let suppressions = suppressions(db, file);
     let source = source_text(db, file.file(db));
-    let parsed = parsed_module(db, file).load(db);
-    let tokens = parsed.tokens();
+    let tokens = module_tokens(db, file).load(db);
 
     // Compute the full suppression ranges for each diagnostic, while retaining the original
     // diagnostic ranges for matching existing suppressions.
@@ -49,7 +48,7 @@ pub(crate) fn suppress_all(
             (
                 id,
                 diagnostic_range,
-                suppression_range(db, file, diagnostic_range),
+                suppression_range(&tokens, diagnostic_range),
             )
         })
         .collect();
@@ -109,7 +108,7 @@ pub(crate) fn suppress_all(
         *suppressed_diagnostics += 1;
 
         by_line
-            .entry(line_start(tokens, range.end()))
+            .entry(line_start(&tokens, range.end()))
             .or_default()
             .entry(id)
             .or_insert(range.end());
@@ -167,7 +166,8 @@ pub(crate) struct SuppressFix {
 
 /// Creates a fix to suppress a single lint.
 pub fn suppress_single(db: &dyn Db, file: PythonFile<'_>, id: LintId, range: TextRange) -> Fix {
-    let suppression_range = suppression_range(db, file, range);
+    let tokens = module_tokens(db, file).load(db);
+    let suppression_range = suppression_range(&tokens, range);
 
     let suppressions = suppressions(db, file);
     let source = source_text(db, file.file(db));
@@ -193,18 +193,17 @@ pub fn suppress_single(db: &dyn Db, file: PythonFile<'_>, id: LintId, range: Tex
 /// * If `range` is within a single-line interpolated expression, then the start and end are extended to the start and end of the enclosing interpolated string.
 /// * If there's a line continuation, then the suppression range is extended to include the following line too.
 /// * If there's a multiline string, then the suppression range is extended to cover the starting and ending line of the multiline string.
-fn suppression_range(db: &dyn Db, file: PythonFile<'_>, range: TextRange) -> TextRange {
+fn suppression_range(tokens: &Tokens, range: TextRange) -> TextRange {
     // Always insert a new suppression at the end of the range to avoid having to deal with multiline strings
     // etc. Also make sure to not pass a sub-token range to `Tokens::after`.
-    let parsed = parsed_module(db, file).load(db);
-    let line_start = line_start(parsed.tokens(), range.start());
+    let line_start = line_start(tokens, range.start());
 
-    let after_token_range = match parsed.tokens().at_offset(range.end()) {
+    let after_token_range = match tokens.at_offset(range.end()) {
         ruff_python_ast::token::TokenAt::None => range,
         ruff_python_ast::token::TokenAt::Single(token) => token.range(),
         ruff_python_ast::token::TokenAt::Between(..) => range,
     };
-    let after_tokens = parsed.tokens().after(after_token_range.end());
+    let after_tokens = tokens.after(after_token_range.end());
     let line_end = after_tokens
         .iter()
         .find(|token| {
@@ -219,7 +218,7 @@ fn suppression_range(db: &dyn Db, file: PythonFile<'_>, range: TextRange) -> Tex
     TextRange::new(line_start, line_end)
 }
 
-fn line_start(tokens: &ruff_python_ast::token::Tokens, offset: TextSize) -> TextSize {
+fn line_start(tokens: &Tokens, offset: TextSize) -> TextSize {
     tokens
         .before(tokens.token_range(offset).start())
         .iter()

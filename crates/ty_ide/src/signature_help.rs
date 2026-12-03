@@ -9,10 +9,10 @@
 use crate::docstring::Docstring;
 use crate::goto::{docstring_for_call_definition, docstring_for_parameter_field};
 use crate::{Db, FxIndexMap, MarkupKind};
-use ruff_db::parsed::parsed_module;
+use ruff_db::parsed::{module_tokens, parsed_module};
 use ruff_db::source::source_text;
 use ruff_python_ast::find_node::covering_node;
-use ruff_python_ast::token::TokenKind;
+use ruff_python_ast::token::{TokenKind, Tokens};
 use ruff_python_ast::{self as ast, AnyNodeRef};
 use ruff_python_trivia::PythonWhitespace;
 use ruff_source_file::LineRanges;
@@ -83,10 +83,11 @@ pub fn signature_help<'db>(
 ) -> Option<SignatureHelpInfo<'db>> {
     let python_file = file.python_file(db);
     let parsed = parsed_module(db, python_file).load(db);
+    let tokens = module_tokens(db, python_file).load(db);
     let source = source_text(db, python_file.file(db));
 
     // Get the call expression at the given position.
-    let (call_expr, current_arg_index) = get_call_expr(&parsed, &source, offset)?;
+    let (call_expr, current_arg_index) = get_call_expr(&parsed, &tokens, &source, offset)?;
 
     let model = SemanticModel::new(db, file);
 
@@ -119,6 +120,7 @@ pub fn signature_help<'db>(
 /// and the index of the argument that the offset maps to.
 fn get_call_expr<'ast>(
     parsed: &'ast ruff_db::parsed::ParsedModuleRef,
+    tokens: &Tokens,
     source: &str,
     offset: TextSize,
 ) -> Option<(&'ast ast::ExprCall, usize)> {
@@ -129,8 +131,7 @@ fn get_call_expr<'ast>(
     let token_offset = offset.min(line_end);
 
     // Find the token under the cursor and use its offset to find the node
-    let token = parsed
-        .tokens()
+    let token = tokens
         .at_offset(token_offset)
         .max_by_key(|token| match token.kind() {
             TokenKind::Identifier

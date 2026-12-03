@@ -1,10 +1,10 @@
 use std::collections::hash_map::Entry;
 
 use crate::call_hierarchy::CalleeLeaf;
-use crate::goto::find_goto_target;
+use crate::goto::find_goto_target_impl;
 use crate::{CallHierarchyItem, Db};
 use ruff_db::files::File;
-use ruff_db::parsed::parsed_module;
+use ruff_db::parsed::{module_tokens, parsed_module};
 use ruff_python_ast::token::Tokens;
 use ruff_python_ast::visitor::source_order::{
     walk_arguments, walk_decorator, walk_expr, walk_parameters, walk_type_params,
@@ -31,9 +31,12 @@ use ty_python_semantic::{ImportAliasResolution, SemanticModel};
 /// expressions attached to a nested callable are still included while
 /// traversing the containing item's body.
 pub fn outgoing_calls(db: &dyn Db, file: ProgramFile<'_>, offset: TextSize) -> Vec<OutgoingCall> {
-    let module = parsed_module(db, file.python_file(db)).load(db);
+    let python_file = file.python_file(db);
+    let module = parsed_module(db, python_file).load(db);
+    let tokens = module_tokens(db, python_file).load(db);
     let model = SemanticModel::new(db, file);
-    let Some(goto_target) = find_goto_target(&model, &module, offset) else {
+    let Some(goto_target) = find_goto_target_impl(&model, &tokens, module.syntax().into(), offset)
+    else {
         return Vec::new();
     };
     let Some(definitions) = goto_target
@@ -60,7 +63,7 @@ pub fn outgoing_calls(db: &dyn Db, file: ProgramFile<'_>, offset: TextSize) -> V
         let mut finder = OutgoingCallsFinder {
             db,
             model: &model,
-            tokens: module.tokens(),
+            tokens: &tokens,
             by_callee: &mut groups,
             ancestors: Vec::new(),
         };

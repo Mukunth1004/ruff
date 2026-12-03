@@ -13,7 +13,7 @@ The main differences here are:
 use rustc_hash::FxHashMap;
 
 use ruff_db::PythonFile;
-use ruff_db::parsed::{ParsedModuleRef, parsed_module};
+use ruff_db::parsed::{ModuleTokensRef, ParsedModuleRef, module_tokens, parsed_module};
 
 use crate::types::Type;
 use crate::{Db, SemanticModel, stylist};
@@ -21,7 +21,6 @@ use ruff_db::source::{SourceText, source_text};
 use ruff_diagnostics::Edit;
 use ruff_python_ast as ast;
 use ruff_python_ast::name::Name;
-use ruff_python_ast::token::Tokens;
 use ruff_python_codegen::Stylist;
 use ruff_python_importer::Insertion;
 use ruff_text_size::{Ranged, TextRange, TextSize};
@@ -37,10 +36,8 @@ pub struct Importer<'a> {
     /// The file corresponding to the module that
     /// we want to insert an import statement into.
     file: ProgramFile<'a>,
-    /// The parsed module ref.
-    parsed: &'a ParsedModuleRef,
-    /// The tokens representing the Python AST.
-    tokens: &'a Tokens,
+    parsed: ParsedModuleRef,
+    tokens: ModuleTokensRef,
     /// The source code for `file`.
     source: SourceText,
     /// The cached source style for formatting inserted code.
@@ -57,16 +54,17 @@ impl<'a> Importer<'a> {
     ///
     /// Source style and top-level imports are cached per file, so callers
     /// can construct an importer without rescanning the source or AST.
-    pub fn new(db: &'a dyn Db, file: ProgramFile<'a>, parsed: &'a ParsedModuleRef) -> Self {
-        let imports = top_level_imports(db, file.python_file(db));
+    pub fn new(db: &'a dyn Db, file: ProgramFile<'a>) -> Self {
+        let python_file = file.python_file(db);
+        let imports = top_level_imports(db, python_file);
 
         Self {
             db,
             file,
-            parsed,
-            tokens: parsed.tokens(),
+            parsed: parsed_module(db, python_file).load(db),
+            tokens: module_tokens(db, python_file).load(db),
             source: source_text(db, file.file(db)),
-            stylist: stylist(db, file.python_file(db)),
+            stylist: stylist(db, python_file),
             imports,
         }
     }
@@ -96,8 +94,8 @@ impl<'a> Importer<'a> {
         &self,
         node: ast::AnyNodeRef<'_>,
         at: TextSize,
-    ) -> MembersInScope<'a> {
-        MembersInScope::new(self.db, self.file, self.parsed, node, at)
+    ) -> MembersInScope<'_> {
+        MembersInScope::new(self.db, self.file, &self.parsed, node, at)
     }
 
     /// Builds a best-effort import action for this module, usually for an IDE completion.
@@ -189,7 +187,7 @@ impl<'a> Importer<'a> {
             }
             ImportResponseKind::Partial => {
                 let import = if let Some(insertion) =
-                    Insertion::existing_import(response.import.stmt, self.tokens)
+                    Insertion::existing_import(response.import.stmt, &self.tokens)
                 {
                     insertion.into_edit(member)
                 } else {
@@ -367,9 +365,11 @@ impl<'a> Importer<'a> {
                     return false;
                 }
                 let import = match binding.kind(self.db) {
-                    DefinitionKind::Import(kind) => AstImportKind::Import(kind.import(self.parsed)),
+                    DefinitionKind::Import(kind) => {
+                        AstImportKind::Import(kind.import(&self.parsed))
+                    }
                     DefinitionKind::ImportFrom(kind) => {
-                        AstImportKind::ImportFrom(kind.import(self.parsed))
+                        AstImportKind::ImportFrom(kind.import(&self.parsed))
                     }
                     _ => return false,
                 };
@@ -402,7 +402,7 @@ impl<'a> Importer<'a> {
         importing_file: ImportingFile<'_>,
         request: &ImportRequest<'_>,
         available_at: TextSize,
-    ) -> Option<ImportResponse<'a>> {
+    ) -> Option<ImportResponse<'_>> {
         let mut choice = None;
         let notebook = self.source.as_notebook();
 
@@ -459,7 +459,7 @@ impl<'a> Importer<'a> {
     }
 
     /// Find the last `from __future__` import statement in the AST.
-    fn find_last_future_import(&self, at: TextSize) -> Option<AstImport<'a>> {
+    fn find_last_future_import(&self, at: TextSize) -> Option<AstImport<'_>> {
         let notebook = self.source.as_notebook();
 
         self.imports()
@@ -484,9 +484,9 @@ impl<'a> Importer<'a> {
             .last()
     }
 
-    fn imports(&self) -> impl Iterator<Item = AstImport<'a>> {
+    fn imports(&self) -> impl Iterator<Item = AstImport<'_>> {
         self.imports.iter().filter_map(|import| {
-            let stmt = import.node(self.parsed);
+            let stmt = import.node(&self.parsed);
             let kind = match stmt {
                 ast::Stmt::Import(node) => AstImportKind::Import(node),
                 ast::Stmt::ImportFrom(node) => AstImportKind::ImportFrom(node),

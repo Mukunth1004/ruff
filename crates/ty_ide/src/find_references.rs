@@ -1,10 +1,10 @@
-use crate::goto::find_goto_target;
+use crate::goto::find_goto_target_impl;
 use crate::references::{FixtureReferenceTarget, ReferencesMode, references};
 use crate::{Db, ReferenceTarget};
-use ruff_db::parsed::ParsedModuleRef;
+use ruff_db::parsed::{ParsedModuleRef, module_tokens, parsed_module};
 use ruff_python_ast::AnyNodeRef;
 use ruff_python_ast::find_node::covering_node;
-use ruff_python_ast::token::TokenKind;
+use ruff_python_ast::token::{TokenKind, Tokens};
 use ruff_text_size::{Ranged, TextSize};
 use ty_python_core::ProgramFile;
 use ty_python_semantic::{FixtureNameSource, SemanticModel, fixture_exposures_for_definition};
@@ -17,8 +17,9 @@ pub fn find_references(
     offset: TextSize,
     include_declaration: bool,
 ) -> Option<Vec<ReferenceTarget>> {
-    let parsed = ruff_db::parsed::parsed_module(db, file.python_file(db));
-    let module = parsed.load(db);
+    let python_file = file.python_file(db);
+    let module = parsed_module(db, python_file).load(db);
+    let tokens = module_tokens(db, python_file).load(db);
     let model = SemanticModel::new(db, file);
 
     let mode = if include_declaration {
@@ -29,12 +30,12 @@ pub fn find_references(
 
     // A decorator's `name="..."` literal names a fixture without defining a Python symbol.
     // Start a fixture-only search before the ordinary symbol lookup below.
-    if let Some(target) = explicit_fixture_name_at_offset(&model, &module, offset) {
+    if let Some(target) = explicit_fixture_name_at_offset(&model, &module, &tokens, offset) {
         return target.references(db, file, mode);
     }
 
     // Get the definitions for the symbol at the cursor position
-    let goto_target = find_goto_target(&model, &module, offset)?;
+    let goto_target = find_goto_target_impl(&model, &tokens, module.syntax().into(), offset)?;
     references(db, file, &goto_target, mode)
 }
 
@@ -55,10 +56,10 @@ pub fn find_references(
 fn explicit_fixture_name_at_offset<'db>(
     model: &SemanticModel<'db>,
     module: &ParsedModuleRef,
+    tokens: &Tokens,
     offset: TextSize,
 ) -> Option<FixtureReferenceTarget<'db>> {
-    let token = module
-        .tokens()
+    let token = tokens
         .at_offset(offset)
         .find(|token| token.kind() == TokenKind::String)?;
     let covering = covering_node(module.syntax().into(), token.range());

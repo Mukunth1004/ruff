@@ -12,7 +12,7 @@ use ruff_db::Db;
 use ruff_db::PythonFile;
 use ruff_db::diagnostic::{Diagnostic, DiagnosticId};
 use ruff_db::files::File;
-use ruff_db::parsed::parsed_module;
+use ruff_db::parsed::module_tokens;
 use ruff_db::source::{SourceText, line_index, source_text};
 use ruff_python_ast::PythonVersion;
 use ruff_source_file::{LineIndex, OneIndexed};
@@ -111,10 +111,10 @@ pub fn match_file(
         });
         (assertions, diagnostics)
     } else {
-        let parsed = parsed_module(db, PythonFile::new(db, file, python_version)).load(db);
+        let tokens = module_tokens(db, PythonFile::new(db, file, python_version)).load(db);
         let assertions = InlineFileAssertions::from_file(
             source.as_str(),
-            AssertionSource::Python(&parsed),
+            AssertionSource::Python(&tokens),
             &line_index,
         );
 
@@ -122,10 +122,7 @@ pub fn match_file(
         // which the diagnostic appears. This can differ from the line containing the start of the
         // diagnostic range, for example for syntax errors inside stringized annotations.
         let diagnostics = SortedDiagnostics::new(diagnostics, &|diagnostic_range| {
-            let token_start = parsed
-                .tokens()
-                .token_range(diagnostic_range.start())
-                .start();
+            let token_start = tokens.token_range(diagnostic_range.start()).start();
             line_index.line_index(token_start)
         });
         (assertions, diagnostics)

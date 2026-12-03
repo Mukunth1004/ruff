@@ -3,12 +3,13 @@ use std::sync::Arc;
 
 use arc_swap::ArcSwapOption;
 use get_size2::{GetSize, GetSizeTracker};
+use ruff_python_ast::token::Tokens;
 use ruff_python_ast::{
     AnyRootNodeRef, HasNodeIndex, ModExpression, ModModule, NodeIndex, NodeIndexError,
     PythonVersion, StringLiteral,
 };
 use ruff_python_parser::{
-    ParseError, ParseErrorType, ParseOptions, Parsed, parse_cells_unchecked,
+    ParseError, ParseErrorType, ParseOptions, Parsed, ParsedSyntax, parse_cells_unchecked,
     parse_string_annotation, parse_unchecked,
 };
 
@@ -16,11 +17,12 @@ use crate::files::File;
 use crate::source::{read_source_text, source_text};
 use crate::{Db, PythonFile};
 
-/// Returns the parsed AST of `file`, including its token stream.
+/// Returns the syntax tree and parse errors for `file`.
+/// Use [`module_tokens()`] to access the tokens from the same parse.
 ///
 /// The query uses Ruff's error-resilient parser. That means that the parser always succeeds to produce an
 /// AST even if the file contains syntax errors. The parse errors
-/// are then accessible through [`Parsed::errors`].
+/// are then accessible through [`ParsedSyntax::errors`].
 ///
 /// The query is only cached when the [`source_text()`] hasn't changed. This is because
 /// comparing two ASTs is a non-trivial operation and every offset change is directly
@@ -40,6 +42,41 @@ pub fn parsed_module(db: &dyn Db, file: PythonFile<'_>) -> ParsedModule {
     let parsed = parsed_module_impl(db, source_file, python_version);
 
     ParsedModule::new(source_file, python_version, parsed)
+}
+
+/// Returns the token stream for `file`. This shares the [`parsed_module()`] memo
+/// so callers can request both syntax and tokens without parsing twice.
+pub fn module_tokens<'db>(db: &'db dyn Db, file: PythonFile<'db>) -> ModuleTokens<'db> {
+    ModuleTokens {
+        module: parsed_module(db, file),
+    }
+}
+
+/// A handle to the tokens stored alongside a parsed module.
+pub struct ModuleTokens<'db> {
+    module: &'db ParsedModule,
+}
+
+impl ModuleTokens<'_> {
+    /// Loads the tokens, keeping their indexed module alive until the guard is dropped.
+    pub fn load(&self, db: &dyn Db) -> ModuleTokensRef {
+        ModuleTokensRef {
+            indexed: self.module.load(db).indexed,
+        }
+    }
+}
+
+/// Pins the indexed module while its tokens are in use.
+pub struct ModuleTokensRef {
+    indexed: Arc<indexed::IndexedModule>,
+}
+
+impl std::ops::Deref for ModuleTokensRef {
+    type Target = Tokens;
+
+    fn deref(&self) -> &Self::Target {
+        &self.indexed.tokens
+    }
 }
 
 pub(super) fn disable_eviction(db: &mut dyn Db) {
@@ -249,7 +286,7 @@ impl ParsedModuleRef {
 }
 
 impl std::ops::Deref for ParsedModuleRef {
-    type Target = Parsed<ModModule>;
+    type Target = ParsedSyntax<ModModule>;
 
     fn deref(&self) -> &Self::Target {
         &self.indexed.parsed
@@ -281,15 +318,17 @@ impl Drop for ParsedModuleGuard {
 mod indexed {
     use std::sync::Arc;
 
+    use ruff_python_ast::token::Tokens;
     use ruff_python_ast::visitor::source_order::*;
     use ruff_python_ast::*;
-    use ruff_python_parser::Parsed;
+    use ruff_python_parser::{Parsed, ParsedSyntax};
 
     /// A wrapper around the AST that allows access to AST nodes by index.
     #[derive(Debug, get_size2::GetSize)]
     pub struct IndexedModule {
         index: IndexedNodes,
-        pub parsed: Parsed<ModModule>,
+        pub parsed: ParsedSyntax<ModModule>,
+        pub(super) tokens: Tokens,
     }
 
     /// Compact storage for the address and [`RootNodeKind`] of every indexed AST node.
@@ -630,8 +669,10 @@ mod indexed {
                 overflowed: false,
             };
 
+            let (parsed, tokens) = parsed.into_parts();
             let mut inner = Arc::new(IndexedModule {
                 parsed,
+                tokens,
                 index: IndexedNodes::default(),
             });
 

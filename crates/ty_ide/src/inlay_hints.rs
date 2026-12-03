@@ -2,7 +2,7 @@ use std::{fmt, vec};
 use ty_python_semantic::ProgramEnvironment;
 
 use crate::{Db, FxIndexMap, HasNavigationTargets, NavigationTarget};
-use ruff_db::parsed::{ParsedModuleRef, parsed_module};
+use ruff_db::parsed::{module_tokens, parsed_module};
 use ruff_python_ast::token::{Tokens, parenthesized_range};
 use ruff_python_ast::visitor::source_order::{self, SourceOrderVisitor, TraversalSignal};
 use ruff_python_ast::{
@@ -366,8 +366,10 @@ pub fn inlay_hints(
     range: TextRange,
     settings: &InlayHintSettings,
 ) -> Vec<InlayHint> {
-    let ast = parsed_module(db, file.python_file(db)).load(db);
-    let mut visitor = InlayHintVisitor::new(db, file, &ast, range, settings);
+    let python_file = file.python_file(db);
+    let ast = parsed_module(db, python_file).load(db);
+    let tokens = module_tokens(db, python_file).load(db);
+    let mut visitor = InlayHintVisitor::new(db, file, &tokens, range, settings);
 
     visitor.visit_body(ast.suite());
 
@@ -439,15 +441,15 @@ impl<'a, 'db> InlayHintVisitor<'a, 'db> {
     fn new(
         db: &'db dyn Db,
         file: ProgramFile<'db>,
-        ast: &'db ParsedModuleRef,
+        tokens: &'db Tokens,
         range: TextRange,
         settings: &'a InlayHintSettings,
     ) -> Self {
         Self {
             db,
             model: SemanticModel::new(db, file),
-            importer: Importer::new(db, file, ast),
-            tokens: ast.tokens(),
+            importer: Importer::new(db, file),
+            tokens,
             hints: Vec::new(),
             pending_return_hint: None,
             assignment: None,
@@ -777,7 +779,7 @@ struct DynamicImporter<'a, 'db> {
     /// The node used to compute members in scope (lazily).
     scope_node: AnyNodeRef<'a>,
     scope_offset: TextSize,
-    members: Option<MembersInScope<'db>>,
+    members: Option<MembersInScope<'a>>,
     /// Deduplicate imports within this hint, preserving their order. Each hint must
     /// include its own imports because hints can be applied independently.
     dynamic_imports: FxIndexMap<DynamicallyImportedMember, ImportAction>,
