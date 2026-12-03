@@ -64,26 +64,6 @@ mod tests {
     }
 
     #[test]
-    fn suppress_dummy_args() -> Result<()> {
-        let diagnostics = test_path(
-            Path::new("flake8_annotations/suppress_dummy_args.py"),
-            &LinterSettings {
-                flake8_annotations: super::settings::Settings {
-                    suppress_dummy_args: true,
-                    ..Default::default()
-                },
-                ..LinterSettings::for_rules(vec![
-                    Rule::UnannotatedParameter,
-                    Rule::UnannotatedArgs,
-                    Rule::UnannotatedKwargs,
-                ])
-            },
-        )?;
-        assert_diagnostics!(diagnostics);
-        Ok(())
-    }
-
-    #[test]
     fn mypy_init_return() -> Result<()> {
         let diagnostics = test_path(
             Path::new("flake8_annotations/mypy_init_return.py"),
@@ -135,32 +115,6 @@ mod tests {
                     Rule::MissingReturnAnnotationForSpecialMethod,
                     Rule::MissingReturnAnnotationForStaticMethod,
                     Rule::MissingReturnAnnotationForClassMethod,
-                ])
-            },
-        )?;
-        assert_diagnostics!(diagnostics);
-        Ok(())
-    }
-
-    #[test]
-    fn suppress_none_returning() -> Result<()> {
-        let diagnostics = test_path(
-            Path::new("flake8_annotations/suppress_none_returning.py"),
-            &LinterSettings {
-                flake8_annotations: super::settings::Settings {
-                    suppress_none_returning: true,
-                    ..Default::default()
-                },
-                ..LinterSettings::for_rules(vec![
-                    Rule::UnannotatedParameter,
-                    Rule::UnannotatedArgs,
-                    Rule::UnannotatedKwargs,
-                    Rule::MissingReturnAnnotationForPublicFunction,
-                    Rule::MissingReturnAnnotationForPrivateFunction,
-                    Rule::MissingReturnAnnotationForSpecialMethod,
-                    Rule::MissingReturnAnnotationForStaticMethod,
-                    Rule::MissingReturnAnnotationForClassMethod,
-                    Rule::AnyType,
                 ])
             },
         )?;

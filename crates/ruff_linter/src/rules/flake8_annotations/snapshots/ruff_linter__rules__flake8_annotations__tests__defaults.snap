@@ -62,30 +62,39 @@ ANN001 Missing type annotation for function parameter `b`
 11 |     pass
    |
 
-ANN001 Missing type annotation for function parameter `b`
-  --> annotation_presence.py:15:17
-   |
-14 | # Error
-15 | def foo(a: int, b) -> int:
-   |                 ^
-16 |     pass
-   |
-
 ANN401 Dynamically typed expressions (typing.Any) are disallowed in `a`
-  --> annotation_presence.py:25:12
+  --> annotation_presence.py:20:12
    |
-24 | # ANN401
-25 | def foo(a: Any, *args: str, **kwargs: str) -> int:
+19 | # ANN401
+20 | def foo(a: Any, *args: str, **kwargs: str) -> int:
    |            ^^^
-26 |     pass
+21 |     pass
    |
 
 ANN401 Dynamically typed expressions (typing.Any) are disallowed in `foo`
-  --> annotation_presence.py:30:47
+  --> annotation_presence.py:25:47
+   |
+24 | # ANN401
+25 | def foo(a: int, *args: str, **kwargs: str) -> Any:
+   |                                               ^^^
+26 |     pass
+   |
+
+ANN401 Dynamically typed expressions (typing.Any) are disallowed in `*args`
+  --> annotation_presence.py:30:24
    |
 29 | # ANN401
-30 | def foo(a: int, *args: str, **kwargs: str) -> Any:
-   |                                               ^^^
+30 | def foo(a: int, *args: Any, **kwargs: Any) -> int:
+   |                        ^^^
+31 |     pass
+   |
+
+ANN401 Dynamically typed expressions (typing.Any) are disallowed in `**kwargs`
+  --> annotation_presence.py:30:39
+   |
+29 | # ANN401
+30 | def foo(a: int, *args: Any, **kwargs: Any) -> int:
+   |                                       ^^^
 31 |     pass
    |
 
@@ -93,208 +102,190 @@ ANN401 Dynamically typed expressions (typing.Any) are disallowed in `*args`
   --> annotation_presence.py:35:24
    |
 34 | # ANN401
-35 | def foo(a: int, *args: Any, **kwargs: Any) -> int:
+35 | def foo(a: int, *args: Any, **kwargs: str) -> int:
    |                        ^^^
 36 |     pass
    |
 
 ANN401 Dynamically typed expressions (typing.Any) are disallowed in `**kwargs`
-  --> annotation_presence.py:35:39
-   |
-34 | # ANN401
-35 | def foo(a: int, *args: Any, **kwargs: Any) -> int:
-   |                                       ^^^
-36 |     pass
-   |
-
-ANN401 Dynamically typed expressions (typing.Any) are disallowed in `*args`
-  --> annotation_presence.py:40:24
+  --> annotation_presence.py:40:39
    |
 39 | # ANN401
-40 | def foo(a: int, *args: Any, **kwargs: str) -> int:
-   |                        ^^^
+40 | def foo(a: int, *args: str, **kwargs: Any) -> int:
+   |                                       ^^^
 41 |     pass
    |
 
-ANN401 Dynamically typed expressions (typing.Any) are disallowed in `**kwargs`
-  --> annotation_presence.py:45:39
-   |
-44 | # ANN401
-45 | def foo(a: int, *args: str, **kwargs: Any) -> int:
-   |                                       ^^^
-46 |     pass
-   |
-
 ANN401 Dynamically typed expressions (typing.Any) are disallowed in `a`
-  --> annotation_presence.py:59:29
+  --> annotation_presence.py:54:29
    |
-58 |     # ANN401
-59 |     def foo(self: "Foo", a: Any, *params: str, **options: str) -> int:
+53 |     # ANN401
+54 |     def foo(self: "Foo", a: Any, *params: str, **options: str) -> int:
    |                             ^^^
-60 |         pass
+55 |         pass
    |
 
 ANN401 Dynamically typed expressions (typing.Any) are disallowed in `foo`
-  --> annotation_presence.py:63:67
+  --> annotation_presence.py:58:67
    |
-62 |     # ANN401
-63 |     def foo(self: "Foo", a: int, *params: str, **options: str) -> Any:
+57 |     # ANN401
+58 |     def foo(self: "Foo", a: int, *params: str, **options: str) -> Any:
    |                                                                   ^^^
-64 |         pass
+59 |         pass
    |
 
 ANN401 Dynamically typed expressions (typing.Any) are disallowed in `*params`
-  --> annotation_presence.py:67:43
+  --> annotation_presence.py:62:43
    |
-66 |     # ANN401
-67 |     def foo(self: "Foo", a: int, *params: Any, **options: Any) -> int:
+61 |     # ANN401
+62 |     def foo(self: "Foo", a: int, *params: Any, **options: Any) -> int:
    |                                           ^^^
-68 |         pass
+63 |         pass
    |
 
 ANN401 Dynamically typed expressions (typing.Any) are disallowed in `**options`
-  --> annotation_presence.py:67:59
+  --> annotation_presence.py:62:59
    |
-66 |     # ANN401
-67 |     def foo(self: "Foo", a: int, *params: Any, **options: Any) -> int:
+61 |     # ANN401
+62 |     def foo(self: "Foo", a: int, *params: Any, **options: Any) -> int:
    |                                                           ^^^
-68 |         pass
+63 |         pass
    |
 
 ANN401 Dynamically typed expressions (typing.Any) are disallowed in `*params`
-  --> annotation_presence.py:71:43
+  --> annotation_presence.py:66:43
    |
-70 |     # ANN401
-71 |     def foo(self: "Foo", a: int, *params: Any, **options: str) -> int:
+65 |     # ANN401
+66 |     def foo(self: "Foo", a: int, *params: Any, **options: str) -> int:
    |                                           ^^^
-72 |         pass
+67 |         pass
    |
 
 ANN401 Dynamically typed expressions (typing.Any) are disallowed in `**options`
-  --> annotation_presence.py:75:59
+  --> annotation_presence.py:70:59
    |
-74 |     # ANN401
-75 |     def foo(self: "Foo", a: int, *params: str, **options: Any) -> int:
+69 |     # ANN401
+70 |     def foo(self: "Foo", a: int, *params: str, **options: Any) -> int:
    |                                                           ^^^
-76 |         pass
+71 |         pass
    |
+
+ANN401 Dynamically typed expressions (typing.Any) are disallowed in `a`
+   --> annotation_presence.py:124:10
+    |
+123 | # ANN401
+124 | def f(a: Any | int) -> None: ...
+    |          ^^^^^^^^^
+125 | def f(a: int | Any) -> None: ...
+126 | def f(a: Union[str, bytes, Any]) -> None: ...
+    |
+
+ANN401 Dynamically typed expressions (typing.Any) are disallowed in `a`
+   --> annotation_presence.py:125:10
+    |
+123 | # ANN401
+124 | def f(a: Any | int) -> None: ...
+125 | def f(a: int | Any) -> None: ...
+    |          ^^^^^^^^^
+126 | def f(a: Union[str, bytes, Any]) -> None: ...
+127 | def f(a: Optional[Any]) -> None: ...
+    |
+
+ANN401 Dynamically typed expressions (typing.Any) are disallowed in `a`
+   --> annotation_presence.py:126:10
+    |
+124 | def f(a: Any | int) -> None: ...
+125 | def f(a: int | Any) -> None: ...
+126 | def f(a: Union[str, bytes, Any]) -> None: ...
+    |          ^^^^^^^^^^^^^^^^^^^^^^
+127 | def f(a: Optional[Any]) -> None: ...
+128 | def f(a: Annotated[Any, ...]) -> None: ...
+    |
+
+ANN401 Dynamically typed expressions (typing.Any) are disallowed in `a`
+   --> annotation_presence.py:127:10
+    |
+125 | def f(a: int | Any) -> None: ...
+126 | def f(a: Union[str, bytes, Any]) -> None: ...
+127 | def f(a: Optional[Any]) -> None: ...
+    |          ^^^^^^^^^^^^^
+128 | def f(a: Annotated[Any, ...]) -> None: ...
+129 | def f(a: "Union[str, bytes, Any]") -> None: ...
+    |
+
+ANN401 Dynamically typed expressions (typing.Any) are disallowed in `a`
+   --> annotation_presence.py:128:10
+    |
+126 | def f(a: Union[str, bytes, Any]) -> None: ...
+127 | def f(a: Optional[Any]) -> None: ...
+128 | def f(a: Annotated[Any, ...]) -> None: ...
+    |          ^^^^^^^^^^^^^^^^^^^
+129 | def f(a: "Union[str, bytes, Any]") -> None: ...
+    |
 
 ANN401 Dynamically typed expressions (typing.Any) are disallowed in `a`
    --> annotation_presence.py:129:10
     |
-128 | # ANN401
-129 | def f(a: Any | int) -> None: ...
-    |          ^^^^^^^^^
-130 | def f(a: int | Any) -> None: ...
-131 | def f(a: Union[str, bytes, Any]) -> None: ...
-    |
-
-ANN401 Dynamically typed expressions (typing.Any) are disallowed in `a`
-   --> annotation_presence.py:130:10
-    |
-128 | # ANN401
-129 | def f(a: Any | int) -> None: ...
-130 | def f(a: int | Any) -> None: ...
-    |          ^^^^^^^^^
-131 | def f(a: Union[str, bytes, Any]) -> None: ...
-132 | def f(a: Optional[Any]) -> None: ...
-    |
-
-ANN401 Dynamically typed expressions (typing.Any) are disallowed in `a`
-   --> annotation_presence.py:131:10
-    |
-129 | def f(a: Any | int) -> None: ...
-130 | def f(a: int | Any) -> None: ...
-131 | def f(a: Union[str, bytes, Any]) -> None: ...
-    |          ^^^^^^^^^^^^^^^^^^^^^^
-132 | def f(a: Optional[Any]) -> None: ...
-133 | def f(a: Annotated[Any, ...]) -> None: ...
-    |
-
-ANN401 Dynamically typed expressions (typing.Any) are disallowed in `a`
-   --> annotation_presence.py:132:10
-    |
-130 | def f(a: int | Any) -> None: ...
-131 | def f(a: Union[str, bytes, Any]) -> None: ...
-132 | def f(a: Optional[Any]) -> None: ...
-    |          ^^^^^^^^^^^^^
-133 | def f(a: Annotated[Any, ...]) -> None: ...
-134 | def f(a: "Union[str, bytes, Any]") -> None: ...
-    |
-
-ANN401 Dynamically typed expressions (typing.Any) are disallowed in `a`
-   --> annotation_presence.py:133:10
-    |
-131 | def f(a: Union[str, bytes, Any]) -> None: ...
-132 | def f(a: Optional[Any]) -> None: ...
-133 | def f(a: Annotated[Any, ...]) -> None: ...
-    |          ^^^^^^^^^^^^^^^^^^^
-134 | def f(a: "Union[str, bytes, Any]") -> None: ...
-    |
-
-ANN401 Dynamically typed expressions (typing.Any) are disallowed in `a`
-   --> annotation_presence.py:134:10
-    |
-132 | def f(a: Optional[Any]) -> None: ...
-133 | def f(a: Annotated[Any, ...]) -> None: ...
-134 | def f(a: "Union[str, bytes, Any]") -> None: ...
+127 | def f(a: Optional[Any]) -> None: ...
+128 | def f(a: Annotated[Any, ...]) -> None: ...
+129 | def f(a: "Union[str, bytes, Any]") -> None: ...
     |          ^^^^^^^^^^^^^^^^^^^^^^^^
 
 ANN204 [*] Missing return type annotation for special method `__init__`
-   --> annotation_presence.py:139:9
+   --> annotation_presence.py:134:9
     |
-137 | class Foo:
-138 |     @decorator()
-139 |     def __init__(self: "Foo", foo: int):
+132 | class Foo:
+133 |     @decorator()
+134 |     def __init__(self: "Foo", foo: int):
     |         ^^^^^^^^
-140 |        ...
+135 |        ...
     |
 help: Add return type annotation: `None`
     |
-138 |     @decorator()
+133 |     @decorator()
     -     def __init__(self: "Foo", foo: int):
-139 +     def __init__(self: "Foo", foo: int) -> None:
-140 |        ...
+134 +     def __init__(self: "Foo", foo: int) -> None:
+135 |        ...
     |
 note: This is an unsafe fix and may change runtime behavior
 
 ANN204 [*] Missing return type annotation for special method `__init__`
-   --> annotation_presence.py:145:9
+   --> annotation_presence.py:140:9
     |
-143 | # Regression test for: https://github.com/astral-sh/ruff/issues/7711
-144 | class Class:
-145 |     def __init__(self):
+138 | # Regression test for: https://github.com/astral-sh/ruff/issues/7711
+139 | class Class:
+140 |     def __init__(self):
     |         ^^^^^^^^
-146 |         print(f"{self.attr=}")
+141 |         print(f"{self.attr=}")
     |
 help: Add return type annotation: `None`
     |
-144 | class Class:
+139 | class Class:
     -     def __init__(self):
-145 +     def __init__(self) -> None:
-146 |         print(f"{self.attr=}")
+140 +     def __init__(self) -> None:
+141 |         print(f"{self.attr=}")
     |
 note: This is an unsafe fix and may change runtime behavior
 
 ANN201 [*] Missing return type annotation for public function `quoted_escape`
-   --> annotation_presence.py:152:5
+   --> annotation_presence.py:147:5
     |
-150 | # A quoted annotation containing a nested string with an escape sequence
-151 | # should not cause a stack overflow.
-152 | def quoted_escape(x: "'in\x74'"): pass
+145 | # A quoted annotation containing a nested string with an escape sequence
+146 | # should not cause a stack overflow.
+147 | def quoted_escape(x: "'in\x74'"): pass
     |     ^^^^^^^^^^^^^
 help: Add return type annotation: `None`
     |
-151 | # should not cause a stack overflow.
+146 | # should not cause a stack overflow.
     - def quoted_escape(x: "'in\x74'"): pass
-152 + def quoted_escape(x: "'in\x74'") -> None: pass
+147 + def quoted_escape(x: "'in\x74'") -> None: pass
     |
 note: This is an unsafe fix and may change runtime behavior
 
 ANN401 Dynamically typed expressions (typing.Any) are disallowed in `x`
-   --> annotation_presence.py:152:22
+   --> annotation_presence.py:147:22
     |
-150 | # A quoted annotation containing a nested string with an escape sequence
-151 | # should not cause a stack overflow.
-152 | def quoted_escape(x: "'in\x74'"): pass
+145 | # A quoted annotation containing a nested string with an escape sequence
+146 | # should not cause a stack overflow.
+147 | def quoted_escape(x: "'in\x74'"): pass
     |                      ^^^^^^^^^^

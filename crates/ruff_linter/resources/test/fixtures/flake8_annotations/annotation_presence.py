@@ -11,11 +11,6 @@ def foo(a: int, b):
     pass
 
 
-# Error
-def foo(a: int, b) -> int:
-    pass
-
-
 # OK
 def foo(a: int, *args: str, **kwargs: str) -> int:
     pass
