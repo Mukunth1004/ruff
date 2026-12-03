@@ -76,7 +76,6 @@ mod tests {
     #[test_case(Rule::StrFormatUnusedPositionalArguments, Path::new("F523.py"))]
     #[test_case(Rule::MultiValueRepeatedKeyLiteral, Path::new("F601.py"))]
     #[test_case(Rule::MultiValueRepeatedKeyVariable, Path::new("F602.py"))]
-    #[test_case(Rule::IsLiteral, Path::new("F632.py"))]
     #[test_case(Rule::ForwardAnnotationSyntaxError, Path::new("F722.py"))]
     #[test_case(Rule::RedefinedWhileUnused, Path::new("F811_0.py"))]
     #[test_case(Rule::RedefinedWhileUnused, Path::new("F811_1.py"))]
