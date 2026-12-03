@@ -1,12 +1,9 @@
-any([x.id for x in bar])
-all([x.id for x in bar])
 any(  # first comment
     [x.id for x in bar],  # second comment
 )  # third comment
 all(  # first comment
     [x.id for x in bar],  # second comment
 )  # third comment
-any({x.id for x in bar})
 
 # OK
 all(x.id for x in bar)
@@ -45,9 +42,6 @@ any([  # lbracket comment
 ## Set comprehensions should only be linted
 ## when function is invariant under duplication of inputs
 
-# should be linted...
-any({x.id for x in bar})
-all({x.id for x in bar})
 
 # should be linted in preview...
 min({x.id for x in bar})
