@@ -280,3 +280,234 @@ def f():
         x = fallback()
         return x  # error: [unnecessary-assign]
 ```
+
+## Assignments and nearby uses
+
+```toml
+target-version = "py315"
+lint.select = ["RET504"]
+```
+
+A value assigned immediately before returning it has an unsafe fix that inlines the value.
+
+```py
+def x():
+    a = 1
+    return a  # snapshot: unnecessary-assign
+```
+
+```snapshot
+error[RET504]: Unnecessary assignment to `a` before `return` statement
+ --> src/mdtest_snippet.py:3:12
+  |
+3 |     return a  # snapshot: unnecessary-assign
+  |            ^
+help: Remove unnecessary assignment
+  |
+1 | def x():
+  -     a = 1
+  -     return a  # snapshot: unnecessary-assign
+2 +     return 1
+3 | def x(y):
+  |
+note: This is an unsafe fix and may change runtime behavior
+```
+
+An intervening read or conditional use keeps the assignment necessary.
+
+```py
+def x(y):
+    a = 1
+    print(a)
+    return a
+
+def x():
+    a = 1
+    if y:
+        return a
+    a = a + 2
+    print(a)
+    return a
+```
+
+Mutating the assigned object or calling the assigned function prevents inlining.
+
+```py
+def x():
+    a = {}
+    a["b"] = 2
+    return a
+
+def x():
+    a = []
+    a.append(2)
+    return a
+
+def x():
+    a = lambda x: x
+    a()
+    return a
+```
+
+Unpacking assignments are accepted.
+
+```py
+def x():
+    b, a = [1, 2]
+    return a
+```
+
+The value can be updated and read across loop iterations.
+
+```py
+def x():
+    val = ""
+    for i in range(5):
+        val = val + str(i)
+    return val
+
+def x():
+    val = ""
+    i = 5
+    while i:
+        val = val + str(i)
+        i = i - x
+    return val
+```
+
+An intervening function call may have side effects, even when it does not directly use the returned name.
+
+```py
+def x():
+    a = 1
+    print(f"a={a}")
+    return a
+
+def x():
+    a = 1
+    b = 2
+    print(b)
+    return a
+
+def x():
+    a = 1
+    print()
+    return a
+```
+
+A single assignment from a call can be inlined too.
+
+```py
+def get_queryset():
+    queryset = Model.filter(a=1)
+    return queryset  # snapshot: unnecessary-assign
+```
+
+```snapshot
+error[RET504]: Unnecessary assignment to `queryset` before `return` statement
+  --> src/mdtest_snippet.py:63:12
+   |
+63 |     return queryset  # snapshot: unnecessary-assign
+   |            ^^^^^^^^
+help: Remove unnecessary assignment
+   |
+61 | def get_queryset():
+   -     queryset = Model.filter(a=1)
+   -     return queryset  # snapshot: unnecessary-assign
+62 +     return Model.filter(a=1)
+63 | def str_to_bool(val):
+   |
+note: This is an unsafe fix and may change runtime behavior
+```
+
+A function argument can be returned directly without diagnosing its earlier conditional use.
+
+```py
+def str_to_bool(val):
+    if isinstance(val, bool):
+        return val
+    val = val.strip().lower()
+    if val in ("1", "true", "yes"):
+        return True
+
+    return False
+```
+
+Reassigning that argument immediately before returning it is reported.
+
+```py
+def str_to_bool(val):
+    if isinstance(val, bool):
+        return val
+    val = 1
+    return val  # snapshot: unnecessary-assign
+```
+
+```snapshot
+error[RET504]: Unnecessary assignment to `val` before `return` statement
+  --> src/mdtest_snippet.py:76:12
+   |
+76 |     return val  # snapshot: unnecessary-assign
+   |            ^^^
+help: Remove unnecessary assignment
+   |
+74 |         return val
+   -     val = 1
+   -     return val  # snapshot: unnecessary-assign
+75 +     return 1
+76 | def str_to_bool(val):
+   |
+note: This is an unsafe fix and may change runtime behavior
+```
+
+Returning the original argument without reassigning it is accepted.
+
+```py
+def str_to_bool(val):
+    if isinstance(val, bool):
+        return some_obj
+    return val
+```
+
+An assignment inside a `with` can be replaced by a return inside that body.
+
+```py
+def foo():
+    with open("foo.txt", "r") as f:
+        x = f.read()
+    return x  # snapshot: unnecessary-assign
+```
+
+```snapshot
+error[RET504]: Unnecessary assignment to `x` before `return` statement
+  --> src/mdtest_snippet.py:84:12
+   |
+84 |     return x  # snapshot: unnecessary-assign
+   |            ^
+help: Remove unnecessary assignment
+   |
+82 |     with open("foo.txt", "r") as f:
+   -         x = f.read()
+   -     return x  # snapshot: unnecessary-assign
+83 +         return f.read()
+84 | def foo():
+   |
+note: This is an unsafe fix and may change runtime behavior
+```
+
+An intervening use inside or outside the `with` makes the assignment necessary.
+
+```py
+def foo():
+    with open("foo.txt", "r") as f:
+        x = f.read()
+        print(x)
+    return x
+
+def foo():
+    with open("foo.txt", "r") as f:
+        x = f.read()
+    print(x)
+    return x
+
+```

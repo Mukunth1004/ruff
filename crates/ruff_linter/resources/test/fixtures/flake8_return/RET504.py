@@ -1,11 +1,3 @@
-###
-# Errors
-###
-def x():
-    a = 1
-    return a  # RET504
-
-
 # Can be refactored false positives
 # https://github.com/afonasev/flake8-return/issues/47#issuecomment-1122571066
 def get_bar_if_exists(obj):
@@ -41,86 +33,6 @@ def user_agent_username(username=None):
         if "%" in username:
             username = quote(username)
     return username
-
-
-###
-# Non-errors
-###
-def x(y):
-    a = 1
-    print(a)
-    return a
-
-
-def x():
-    a = 1
-    if y:
-        return a
-    a = a + 2
-    print(a)
-    return a
-
-
-def x():
-    a = {}
-    a["b"] = 2
-    return a
-
-
-def x():
-    a = []
-    a.append(2)
-    return a
-
-
-def x():
-    a = lambda x: x
-    a()
-    return a
-
-
-# Ignore unpacking
-def x():
-    b, a = [1, 2]
-    return a
-
-
-def x():
-    val = ""
-    for i in range(5):
-        val = val + str(i)
-    return val
-
-
-def x():
-    val = ""
-    i = 5
-    while i:
-        val = val + str(i)
-        i = i - x
-    return val
-
-
-def x():
-    a = 1
-    print(f"a={a}")
-    return a
-
-
-# Considered OK, since functions can have side effects.
-def x():
-    a = 1
-    b = 2
-    print(b)
-    return a
-
-
-# Considered OK, since functions can have side effects.
-def x():
-    a = 1
-    print()
-    return a
-
 
 # Considered OK, since attribute assignments can have side effects.
 class X:
@@ -246,35 +158,6 @@ def get_queryset():
     return queryset
 
 
-def get_queryset():
-    queryset = Model.filter(a=1)
-    return queryset  # RET504
-
-
-# Function arguments
-def str_to_bool(val):
-    if isinstance(val, bool):
-        return val
-    val = val.strip().lower()
-    if val in ("1", "true", "yes"):
-        return True
-
-    return False
-
-
-def str_to_bool(val):
-    if isinstance(val, bool):
-        return val
-    val = 1
-    return val  # RET504
-
-
-def str_to_bool(val):
-    if isinstance(val, bool):
-        return some_obj
-    return val
-
-
 # Mixed assignments
 def function_assignment(x):
     def f():
@@ -312,27 +195,6 @@ def mixed_class_assignment(x):
         Foo = 42
 
     return Foo
-
-
-# `with` statements
-def foo():
-    with open("foo.txt", "r") as f:
-        x = f.read()
-    return x  # RET504
-
-
-def foo():
-    with open("foo.txt", "r") as f:
-        x = f.read()
-        print(x)
-    return x
-
-
-def foo():
-    with open("foo.txt", "r") as f:
-        x = f.read()
-    print(x)
-    return x
 
 
 # Fix cases
