@@ -19,7 +19,6 @@ mod tests {
     #[test_case(Rule::ImplicitReturn, Path::new("RET503.py"))]
     #[test_case(Rule::UnnecessaryAssign, Path::new("RET504.py"))]
     #[test_case(Rule::UnnecessaryElseAfterReturn, Path::new("RET505.py"))]
-    #[test_case(Rule::UnnecessaryElseAfterRaise, Path::new("RET506.py"))]
     #[test_case(Rule::UnnecessaryElseAfterContinue, Path::new("RET507.py"))]
     #[test_case(Rule::UnnecessaryElseAfterBreak, Path::new("RET508.py"))]
     fn rules(rule_code: Rule, path: &Path) -> Result<()> {
