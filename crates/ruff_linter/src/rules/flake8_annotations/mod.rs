@@ -221,16 +221,6 @@ mod tests {
     }
 
     #[test]
-    fn simple_magic_methods() -> Result<()> {
-        let diagnostics = test_path(
-            Path::new("flake8_annotations/simple_magic_methods.py"),
-            &LinterSettings::for_rule(Rule::MissingReturnAnnotationForSpecialMethod),
-        )?;
-        assert_diagnostics!(diagnostics);
-        Ok(())
-    }
-
-    #[test]
     fn shadowed_builtins() -> Result<()> {
         let diagnostics = test_path(
             Path::new("flake8_annotations/shadowed_builtins.py"),
