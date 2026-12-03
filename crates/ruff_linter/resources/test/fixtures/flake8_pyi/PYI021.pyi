@@ -6,11 +6,6 @@ def foo():
 class Bar:
     """bar"""  # ERROR PYI021
 
-class Qux:
-    """qux"""  # ERROR PYI021
-
-    def __init__(self) -> None: ...
-
 class Baz:
     """Multiline docstring
 

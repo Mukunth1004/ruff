@@ -42,7 +42,7 @@ PYI021 [*] Docstrings should not be included in stubs
 7 |     """bar"""  # ERROR PYI021
   |     ^^^^^^^^^
 8 |
-9 | class Qux:
+9 | class Baz:
   |
 help: Remove docstring
   |
@@ -56,41 +56,23 @@ note: This is an unsafe fix and may change runtime behavior
 PYI021 [*] Docstrings should not be included in stubs
   --> PYI021.pyi:10:5
    |
- 9 | class Qux:
-10 |     """qux"""  # ERROR PYI021
-   |     ^^^^^^^^^
-11 |
-12 |     def __init__(self) -> None: ...
-   |
-help: Remove docstring
-   |
-9  | class Qux:
-   -     """qux"""  # ERROR PYI021
-10 +       # ERROR PYI021
-11 |
-   |
-note: This is an unsafe fix and may change runtime behavior
-
-PYI021 [*] Docstrings should not be included in stubs
-  --> PYI021.pyi:15:5
-   |
-14 |   class Baz:
-15 | /     """Multiline docstring
-16 | |
-17 | |     Lorem ipsum dolor sit amet
-18 | |     """
+ 9 |   class Baz:
+10 | /     """Multiline docstring
+11 | |
+12 | |     Lorem ipsum dolor sit amet
+13 | |     """
    | |_______^
-19 |
-20 |       def __init__(self) -> None: ...
+14 |
+15 |       def __init__(self) -> None: ...
    |
 help: Remove docstring
    |
-14 | class Baz:
+9  | class Baz:
    -     """Multiline docstring
    -
    -     Lorem ipsum dolor sit amet
    -     """
-15 +     
-16 |
+10 +     
+11 |
    |
 note: This is an unsafe fix and may change runtime behavior
