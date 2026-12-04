@@ -44,7 +44,7 @@ use std::hint::cold_path;
 use std::ops::ControlFlow;
 
 use super::generic_gradual_intersections::{GenericIntersection, generic_gradual_intersection};
-use super::{RecursivelyDefined, WIDE_UNION};
+use super::{OrderedUnionInput, RecursivelyDefined, WIDE_UNION};
 use crate::types::enums::EnumComplement;
 use crate::types::function::FunctionLiteral;
 use crate::types::set_theoretic::expand_intersection_typevars_and_newtypes;
@@ -841,6 +841,45 @@ impl<'db> UnionAccumulator<'db> {
     }
 }
 
+/// Would adding these nominal instances to an empty builder keep them all in order?
+///
+/// Each step in a chain of dictionary merges can add a member to the union of value
+/// types. Specializing `dict.__or__` and normalizing the result both visit earlier
+/// members again. Track the check so each step can depend on one result for a prefix
+/// instead of recording every pairwise comparison again. A change to a base class
+/// can invalidate the result even when the identities of the members stay the same.
+#[salsa::tracked(returns(copy), cycle_result=|_, _, _| false, heap_size=ruff_memory_usage::heap_size)]
+fn can_reuse_nominal_union<'db>(db: &'db dyn Db, input: OrderedUnionInput<'db>) -> bool {
+    let env = ProgramEnvironment::from_program(input.program(db));
+    let mut builder = UnionBuilder::new(db, &env).unpack_aliases(input.unpack_aliases(db));
+    let elements = input.elements(db);
+
+    // Clearing the lowest set bit bounds recursion on a cache miss. For example,
+    // checking 39 members can reuse the checks for 38, 36 and 32 members.
+    let split = elements.len() & (elements.len() - 1);
+    let suffix = if split >= WIDE_UNION {
+        if !builder.try_reuse_nominal_union(&elements[..split]) {
+            return false;
+        }
+        &elements[split..]
+    } else {
+        elements
+    };
+    for &ty in suffix {
+        builder.add_in_place(ty);
+    }
+
+    // Compare the builder state before final simplifications. The caller may still
+    // add more members, so equality of the finished types alone would be insufficient.
+    !builder.recursively_defined.is_yes()
+        && builder.elements.len() == elements.len()
+        && builder
+            .elements
+            .iter()
+            .zip(elements)
+            .all(|(element, ty)| matches!(element, UnionElement::Type(actual) if actual == ty))
+}
+
 impl<'db> UnionBuilder<'db> {
     pub(crate) fn new(db: &'db dyn Db, env: &ProgramEnvironment<'db>) -> Self {
         Self {
@@ -1084,6 +1123,35 @@ impl<'db> UnionBuilder<'db> {
         }
     }
 
+    /// Nominal instances can be restored directly. Other members may require
+    /// literal grouping, alias expansion, or the original cycle recovery context.
+    pub(super) fn try_reuse_nominal_union(&mut self, elements: &[Type<'db>]) -> bool {
+        if elements.len() < WIDE_UNION
+            || !self.elements.is_empty()
+            || self.cycle_recovery
+            || self.recursively_defined.is_yes()
+            || self.checks.is_some()
+            || !elements
+                .iter()
+                .all(|ty| matches!(ty, Type::NominalInstance(_)))
+        {
+            return false;
+        }
+        let input = OrderedUnionInput::new(
+            self.db,
+            self.env.program(self.db),
+            elements,
+            self.unpack_aliases,
+            RecursivelyDefined::No,
+        );
+        if !can_reuse_nominal_union(self.db, input) {
+            return false;
+        }
+        self.elements
+            .extend(elements.iter().copied().map(UnionElement::Type));
+        true
+    }
+
     fn add_in_place_impl(&mut self, ty: Type<'db>, seen_aliases: &mut Vec<Type<'db>>) {
         let db = self.db;
         let cycle_recovery = self.cycle_recovery;
@@ -1097,6 +1165,12 @@ impl<'db> UnionBuilder<'db> {
         match ty {
             Type::Union(union) => {
                 let new_elements = union.elements(db);
+                if seen_aliases.is_empty()
+                    && !union.recursively_defined(db).is_yes()
+                    && self.try_reuse_nominal_union(new_elements)
+                {
+                    return;
+                }
                 self.elements.reserve(new_elements.len());
                 for element in new_elements {
                     self.add_in_place_impl(*element, seen_aliases);
@@ -3092,6 +3166,63 @@ mod tests {
         let union = UnionType::from_elements(db, &env, [t0, t1]).expect_union();
 
         assert_eq!(union.elements(db), &[t0, t1]);
+    }
+
+    #[test]
+    fn recheck_union_members_when_a_base_class_changes() {
+        let mut db = setup_db();
+        db.write_dedented(
+            "/src/a.py",
+            "
+            from base import Parent
+            class Child(Parent): ...
+            child: Child
+            ",
+        )
+        .unwrap();
+
+        // Changing only the parent keeps the identity of each union member stable.
+        // While Child inherits from str, the union no longer needs a separate Child member.
+        for base in ["object", "str", "object"] {
+            db.write_dedented("/src/base.py", &format!("class Parent({base}): ..."))
+                .unwrap();
+            let env = db.program_environment();
+            let file = ruff_db::files::system_path_to_file(&db, "/src/a.py").unwrap();
+            let module = ProgramFile::new(&db, file, env.program(&db));
+            let child = global_symbol(&db, module, "child").place.expect_type();
+
+            let mut members = [
+                KnownClass::Str,
+                KnownClass::Bytes,
+                KnownClass::Int,
+                KnownClass::Range,
+                KnownClass::Bytearray,
+                KnownClass::BaseException,
+                KnownClass::List,
+            ]
+            .map(|class| class.to_instance(&db, &env))
+            .to_vec();
+            members.push(child);
+
+            assert_eq!(
+                UnionBuilder::new(&db, &env).try_reuse_nominal_union(&members),
+                base == "object"
+            );
+
+            // Cycle recovery can retain redundant members. Extending that union must
+            // give the same result as simplifying the full list of members directly.
+            let prefix =
+                UnionType::from_elements_cycle_recovery(&db, &env, members.iter().copied());
+            let extra = KnownClass::Dict.to_instance(&db, &env);
+            let extended = UnionBuilder::new(&db, &env).add(prefix).add(extra).build();
+            members.push(extra);
+            let direct = UnionType::from_elements(&db, &env, members.iter().copied());
+            if base == "str" {
+                members.retain(|ty| *ty != child);
+            }
+            assert_eq!(direct.expect_union().elements(&db), members.as_slice());
+            assert_eq!(extended, direct);
+        }
     }
 
     #[test]
